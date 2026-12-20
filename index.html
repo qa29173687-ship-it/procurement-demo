@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>採購施工請款系統 DEMO</title>
+<style>
+:root{
+  --bg:#f3f4f3; --surface:#ffffff; --surface2:#f7f8f7; --line:#e1e3e1; --line2:#cfd3d0;
+  --text:#1d2321; --text2:#4f5854; --text3:#7a837f;
+  --accent:#1f5a45; --accent-h:#184a38; --accent-bg:#e8f0ec;
+  --ok:#2f7a4f; --ok-bg:#e7f2eb; --warn:#9a5b12; --warn-bg:#fbf0df; --lock:#8a918d; --lock-bg:#eeefee;
+  --info:#2a5578; --info-bg:#e8eef4;
+  --r:10px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* demo banner + view switch */
+.demobar{background:#fff8e6;border-bottom:1px solid #ecdcb0;color:#6b4a08;font-size:13px;padding:calc(6px + var(--safe-t)) 16px 6px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.demobar b{font-weight:600}
+.viewsw{display:inline-flex;border:1px solid #d9c89a;border-radius:8px;overflow:hidden;background:#fff}
+.viewsw button{border:0;background:transparent;padding:2px 10px;font-size:13px;color:#6b4a08}
+.viewsw button.on{background:#6b4a08;color:#fff}
+body.preview .demobar{padding-top:6px}
+
+/* shell */
+.app{display:grid;grid-template-columns:232px 1fr;min-height:calc(100vh - 36px)}
+.side{background:var(--surface);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{padding:0 10px 16px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.brand .t{font-size:16px;font-weight:600}
+.brand .s{font-size:12px;color:var(--text3)}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:8px;color:var(--text2);min-height:36px}
+.navbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.navbtn.on{background:var(--accent-bg);color:var(--accent)}
+.navbtn:hover{background:var(--surface2)}
+.side .who{margin-top:auto;padding:12px 10px 0;border-top:1px solid var(--line);font-size:13px}
+.side .who label{display:block;color:var(--text3);font-size:12px;margin-bottom:4px}
+.main{padding:24px 32px 48px;max-width:1400px;width:100%}
+.topbar{display:none}
+
+h1{font-size:22px;font-weight:600;margin:0}
+h2{font-size:16px;font-weight:600;margin:0}
+.sub{color:var(--text2);font-size:14px}
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:7px 14px;min-height:36px;color:var(--text)}
+.btn:hover{background:var(--surface2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:var(--accent-h)}
+.btn.sm{padding:4px 10px;min-height:30px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.link{border:0;background:transparent;color:var(--accent);padding:4px 6px}
+.btn.danger{color:#9b2c2c}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat .k{font-size:13px;color:var(--text2)}
+.stat .v{font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.3}
+.stat .n{font-size:12px;color:var(--text3)}
+
+.filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:4px 10px;font-size:13px;min-height:30px}
+.chip.on{background:var(--text);border-color:var(--text);color:#fff}
+select,input[type=text],input[type=number],input[type=date],textarea{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;background:#fff;min-height:36px}
+.search{flex:1;min-width:180px}
+.filters select{font-size:14px}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--text2);text-align:left;background:var(--surface2);font-size:13px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f5f8f6}
+td.amt,th.amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cid{font-variant-numeric:tabular-nums;color:var(--text2);white-space:nowrap}
+.ttl{font-weight:500}
+.meta{font-size:12px;color:var(--text3)}
+
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:1px 8px;border-radius:6px;border:1px solid var(--line2);white-space:nowrap;color:var(--text2);background:#fff}
+.tag::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--tc,#999)}
+.tag.t1{--tc:#2a5578}.tag.t2{--tc:#b07a1c}.tag.t3{--tc:#6d4c8a}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.doing{background:var(--info-bg);color:var(--info)}
+.pill.wait{background:var(--warn-bg);color:var(--warn)}
+.pill.lock{background:var(--lock-bg);color:var(--lock)}
+.pill.none{background:var(--lock-bg);color:var(--text3)}
+
+/* mini progress in list */
+.mini{display:flex;gap:3px}
+.mini i{width:14px;height:6px;border-radius:2px;background:#dfe2e0;display:block}
+.mini i.d{background:var(--accent)}
+.mini i.c{background:#fff;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.mini i.l{background:repeating-linear-gradient(45deg,#dfe2e0 0 3px,#c9cdca 3px 5px)}
+
+/* detail */
+.back{margin-bottom:8px}
+.dhead{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+.dhead .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.stepper{display:grid;grid-template-columns:repeat(8,1fr);gap:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 8px 12px;margin-bottom:16px}
+.step{position:relative;border:0;background:transparent;padding:0 4px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.step .dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;background:#fff;border:1.5px solid var(--line2);color:var(--text3);position:relative;z-index:1;font-variant-numeric:tabular-nums}
+.step::before{content:"";position:absolute;top:14px;left:0;right:50%;height:2px;background:var(--line2);margin-right:14px}
+.step::after{content:"";position:absolute;top:14px;left:50%;right:0;height:2px;background:var(--line2);margin-left:14px}
+.step:first-child::before,.step:last-child::after{display:none}
+.step.done .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+.step.done::before,.step.done::after,.step.cur::before{background:var(--accent)}
+.step.cur .dot{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px var(--accent-bg)}
+.step.locked .dot{background:var(--lock-bg);color:var(--lock)}
+.step .lb{font-size:12.5px;color:var(--text2);line-height:1.3}
+.step.sel .lb{color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.step.locked .lb{color:var(--text3)}
+.step .st{font-size:11px;color:var(--text3)}
+
+.detail{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+.stage{padding:20px 24px}
+.stage .sh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.stage .desc{color:var(--text2);font-size:14px;margin-bottom:16px}
+.notice{border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+.notice.lock{background:var(--warn-bg);color:#6e4210;border:1px solid #ecd3aa}
+.notice.ok{background:var(--ok-bg);color:#1f5a38;border:1px solid #c8e0d1}
+.notice.info{background:var(--info-bg);color:#1f4463;border:1px solid #c9d8e6}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}
+.file{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;position:relative}
+.file img,.file .ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.file .cap{padding:6px 8px;font-size:12px;color:var(--text2);border-top:1px solid var(--line)}
+.file .cap div:first-child{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .rm{position:absolute;top:6px;right:6px;border:0;background:rgba(255,255,255,.92);border-radius:6px;font-size:12px;padding:1px 6px}
+.doc{aspect-ratio:4/3;background:#fbfbf9;display:flex;flex-direction:column;padding:12px;gap:6px;position:relative}
+.doc .dh{font-size:12px;font-weight:600;border-bottom:1px solid var(--line2);padding-bottom:4px}
+.doc .dl{height:4px;background:#e4e6e3;border-radius:2px}
+.doc .dl.s{width:60%}
+.doc .stamp{position:absolute;right:10px;bottom:10px;border:2px solid #b23a3a;color:#b23a3a;border-radius:4px;font-size:11px;padding:1px 4px;transform:rotate(-8deg);opacity:.85}
+.doc.line{background:#eef3ec}
+.bubble{background:#fff;border:1px solid #d5ddd2;border-radius:10px;border-bottom-left-radius:2px;padding:6px 8px;font-size:11px;align-self:flex-start;max-width:90%}
+.bubble.me{background:#cfe9b8;align-self:flex-end;border-bottom-right-radius:2px;border-bottom-left-radius:10px}
+.upload{border:1.5px dashed var(--line2);border-radius:8px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--surface2);min-height:112px;text-align:center;color:var(--text2);font-size:13px}
+.upload input{display:none}
+.upload[disabled],.upload.off{opacity:.55;pointer-events:none}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:14px;margin:8px 0 16px}
+.kv dt{color:var(--text2)}
+.kv dd{margin:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.sideinfo{display:flex;flex-direction:column;gap:16px}
+.sideinfo .panel{padding:16px}
+.sideinfo h2{margin-bottom:8px}
+.log{list-style:none;margin:0;padding:0;font-size:13px}
+.log li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.log li:last-child{border:0}
+.log .t{color:var(--text3);font-size:12px;font-variant-numeric:tabular-nums}
+.avatar{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-size:11px;align-items:center;justify-content:center;vertical-align:middle;margin-right:4px}
+
+form.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;padding:20px 24px}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld.full{grid-column:1/-1}
+.fld label{font-size:13px;color:var(--text2)}
+.fld .hint{font-size:12px;color:var(--text3)}
+.radios{display:flex;gap:8px;flex-wrap:wrap}
+.radios label{border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px;color:var(--text)}
+.radios input{display:none}
+.radios label:has(input:checked){border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+
+/* acceptance doc */
+.sheet{background:#fff;border:1px solid #b9bdbb;max-width:794px;margin:0 auto 20px;padding:40px 44px;min-height:1000px;box-shadow:0 1px 3px rgba(0,0,0,.06);position:relative;font-size:14px}
+.sheet .wm2{position:absolute;top:12px;right:16px;color:#b23a3a;font-size:12px}
+.sheet .pn{position:absolute;bottom:12px;right:16px;color:var(--text3);font-size:12px}
+.blk{border:1px solid #000;border-bottom:0;margin-bottom:14px}
+.blk .bt{border-bottom:1px solid #000;text-align:center;padding:3px 6px;font-size:13px}
+.blk .bh,.blk .br{display:grid;grid-template-columns:repeat(3,1fr)}
+.blk .bh>div{border-bottom:1px solid #000;text-align:center;padding:3px 4px;font-size:13px}
+.blk .bh>div+div,.blk .br>div+div{border-left:1px solid #000}
+.blk .br>div{border-bottom:1px solid #000;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.blk .br img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#eee}
+.blk .cap{font-size:13px;line-height:1.4;word-break:break-all}
+.blk .capin{width:100%;border:1px dashed var(--line2);border-radius:4px;padding:2px 6px;font-size:13px;min-height:28px}
+.blk .none{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;color:var(--text3);background:#f4f4f2;font-size:13px;text-align:center}
+.subdoc{aspect-ratio:3/4;border:1px solid #c9cdca;background:#fbfbf9;padding:10px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
+.subdoc .dh{font-size:12px;font-weight:600;text-align:center;border-bottom:1px solid #999;padding-bottom:3px}
+.subdoc table{font-size:9px;border-collapse:collapse}
+.subdoc td,.subdoc th{border:1px solid #bbb;padding:1px 3px;text-align:left}
+.subdoc .tot{font-size:10px;text-align:right;margin-top:auto}
+.subtag{position:absolute;top:6px;right:6px;background:#fff;border:1px solid #b23a3a;color:#b23a3a;font-size:10px;padding:0 4px;border-radius:3px}
+.letter h2{ text-align:center;font-size:20px;font-weight:600;letter-spacing:3px;margin:0}
+.letter .lh{text-align:center;font-size:12px;margin:6px 0 24px;line-height:1.6}
+.letter p{margin:6px 0}
+.attach{display:flex;justify-content:center;padding-top:20px}
+.attach .subdoc,.attach img{width:62%;aspect-ratio:3/4}
+.attach img{object-fit:contain}
+.ptable{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+.ptable th,.ptable td{border:1px solid #000;padding:8px 6px;text-align:center;vertical-align:middle}
+.ptable th{background:#d9d9d9;font-weight:600}
+.ptable td.l{text-align:left}
+.ptable .amt{color:#c00000;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ptable .att{text-align:left;font-size:12px;white-space:nowrap}
+.pth{text-align:center;font-size:22px;font-weight:600;margin:0 0 8px}
+body.m .sheet{padding:14px 10px;min-height:0}
+body.m .blk .bt,body.m .blk .bh>div{font-size:11px}
+body.m .blk .br>div{padding:4px}
+body.m .blk .cap{font-size:11px}
+body.m .ptable{font-size:11px}
+body.m .ptable th,body.m .ptable td{padding:5px 3px}
+body.m .tscroll{overflow-x:auto}
+body.m .pth{font-size:18px}
+/* acceptance doc old */
+.docpage{background:#fff;border:1px solid var(--line);border-radius:4px;padding:32px 36px;max-width:860px;margin:0 auto;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.docpage h2.dt{text-align:center;font-size:20px;letter-spacing:2px;margin-bottom:4px}
+.docpage .dsub{text-align:center;color:var(--text2);font-size:13px;margin-bottom:16px}
+.docpage table.info{margin-bottom:16px}
+.docpage table.info th,.docpage table.info td{border:1px solid #c9cdca;padding:6px 10px}
+.docpage table.info th{width:120px;background:#f3f4f3}
+.sec{margin-top:20px}
+.sec h3{font-size:15px;font-weight:600;margin:0 0 8px;padding-left:8px;border-left:3px solid var(--accent)}
+.check{width:100%;border-collapse:collapse;font-size:14px}
+.check th,.check td{border:1px solid #c9cdca;padding:6px 10px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pgrid .file .cap{font-size:11px}
+.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.sign div{border:1px solid #c9cdca;height:72px;padding:6px 8px;font-size:13px;color:var(--text2)}
+.wm{color:#b23a3a;font-size:12px;text-align:right}
+
+.cards{display:none}
+.tabbar{display:none}
+.mlist{display:none}
+.empty{padding:32px;text-align:center;color:var(--text3)}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);background:#1d2321;color:#fff;padding:8px 16px;border-radius:8px;font-size:14px;z-index:50;opacity:0;transition:opacity .18s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* phone frame preview on desktop */
+body.preview{background:#e6e8e6}
+body.preview .frame{width:390px;margin:16px auto 32px;background:var(--bg);border:1px solid var(--line2);border-radius:20px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.08);position:relative;height:844px}
+body.preview .frame iframe{width:390px;height:844px;border:0;display:block}
+
+/* mobile layout */
+body.m .app{display:block;min-height:100vh}
+body.m .side{display:none}
+body.m .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + var(--safe-t)) 16px 10px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+body.m .topbar .t{font-weight:600}
+body.m .topbar select{min-height:32px;font-size:13px;padding:2px 6px;max-width:130px}
+body.m .main{padding:16px 16px calc(96px + var(--safe-b))}
+body.m .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(10px + var(--safe-b));z-index:20}
+body.m .tabbar button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--text3);padding:4px 0;min-height:48px}
+body.m .tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+body.m .tabbar button.on{color:var(--accent)}
+body.m .stats{grid-template-columns:1fr 1fr;gap:8px}
+body.m .stat{padding:10px 12px}
+body.m .stat .v{font-size:22px}
+body.m h1{font-size:19px}
+body.m .dtable{display:none}
+body.m .mlist{display:block}
+.mcard{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.mcard:last-child{border:0}
+.mcard .r1{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mcard .r2{font-weight:500;margin:4px 0}
+.mcard .r3{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--text2)}
+body.m .filters{padding:10px 12px;gap:8px}
+body.m .stepper{display:flex;flex-direction:column;padding:8px 12px;gap:0}
+body.m .step{flex-direction:row;text-align:left;gap:12px;padding:7px 4px;align-items:center}
+body.m .step::before,body.m .step::after{left:17px;right:auto;width:2px;height:auto;margin:0;top:0;bottom:0}
+body.m .step::before{bottom:50%}
+body.m .step::after{top:50%}
+body.m .step:first-child::before,body.m .step:last-child::after{display:none}
+body.m .step.sel{background:var(--surface2);border-radius:8px}
+body.m .step .lb{font-size:14px;flex:1}
+body.m .step .st{font-size:12px}
+body.m .detail{grid-template-columns:1fr}
+body.m .stage{padding:16px}
+body.m .files{grid-template-columns:1fr 1fr;gap:8px}
+body.m form.fgrid{grid-template-columns:1fr;padding:16px}
+body.m .docpage{padding:16px;border-radius:8px}
+body.m .pgrid{grid-template-columns:1fr 1fr}
+body.m .sign{grid-template-columns:1fr;gap:8px}
+body.m .sign div{height:56px}
+body.m .kv{grid-template-columns:84px 1fr}
+body.m .btn{min-height:40px}
+body.m .toast{bottom:calc(88px + var(--safe-b))}
+
+@media print{
+  .printonly{display:block}
+  .blk .capin{display:none}
+  .sheet{border:0;box-shadow:none;margin:0;padding:0;min-height:0;page-break-after:always;max-width:none}
+  .blk .capin{border:0}
+  @page{size:A4 portrait;margin:14mm}
+  .demobar,.side,.topbar,.tabbar,.noprint,.toast{display:none!important}
+  body{background:#fff}
+  .app{display:block}
+  .main{padding:0;max-width:none}
+  .docpage{border:0;box-shadow:none;padding:0;max-width:none}
+  .sec{break-inside:avoid}
+}
+.printonly{display:none}
+.mcard .r3 .num, td.amt{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="demobar" id="demobar">
+  <span><b>DEMO 範例資料</b>　所有案件、廠商、人員與金額都是虛構的範例，只存在這個瀏覽器，不會上傳</span>
+  <span class="viewsw" id="viewsw"><button data-v="auto" class="on">自動</button><button data-v="desktop">電腦版</button><button data-v="phone">手機版</button></span>
+</div>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES=[
+ {k:'quote',n:'報價單'},
+ {k:'approval',n:'承辦同意（核備）'},
+ {k:'before',n:'施工前照片'},
+ {k:'during',n:'施工中照片'},
+ {k:'after',n:'施工後照片'},
+ {k:'invoice',n:'發票'},
+ {k:'accept',n:'驗收資料'},
+ {k:'pay',n:'請款'}
+];
+const TYPES={general:'一般採購',small:'小額採購',construction:'施工'};
+const PAY={none:'未請款',submitted:'已送出請款',pending:'待付款',paid:'已付款'};
+const USERS=['周宏威（範例）','同事 A（範例）','同事 B（範例）','同事 C（範例）'];
+const LS='procurement-demo-v2', LU='procurement-demo-user';
+
+const svgDoc=(title,lines,stamp,line)=>{
+  let s='<div class="doc'+(line?' line':'')+'">';
+  if(line){ s+='<div class="bubble">'+title+'</div><div class="bubble me">同意，請進行（範例）</div>'; }
+  else{ s+='<div class="dh">'+title+'</div>'; for(let i=0;i<(lines||5);i++) s+='<div class="dl'+(i%3==2?' s':'')+'"></div>'; if(stamp) s+='<div class="stamp">'+stamp+'</div>'; }
+  return s+'</div>';
+};
+const svgPhoto=(label,hue,n)=>{
+  const c=[['#9fb3a8','#6f8a7c'],['#b8ab97','#8a7d68'],['#a3aebb','#6f7c8c']][hue%3];
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="'+c[0]+'"/><rect x="0" y="210" width="400" height="90" fill="'+c[1]+'"/><rect x="'+(40+n*30)+'" y="90" width="120" height="120" fill="#ffffff" fill-opacity=".35"/><rect x="'+(200-n*10)+'" y="130" width="150" height="80" fill="#000000" fill-opacity=".12"/><text x="16" y="34" font-family="sans-serif" font-size="22" fill="#fff">'+label+'（範例照片）</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+};
+const svgPhotoTall=(label,hue,n,stamp)=>{
+  const c=[['#9fb3a8','#6f8a7c'],['#b8ab97','#8a7d68'],['#a3aebb','#6f7c8c']][hue%3];
+  let st='';
+  if(stamp){ st='<text x="16" y="440" font-family="sans-serif" font-size="44" fill="#fff" font-weight="600">'+stamp[0]+'</text>'
+    +'<text x="16" y="470" font-family="sans-serif" font-size="17" fill="#fff">'+stamp[1]+'</text>'
+    +'<text x="16" y="492" font-family="sans-serif" font-size="15" fill="#fff" fill-opacity=".9">中和安邦社宅（範例）</text>'
+    +'<rect x="318" y="470" width="66" height="22" rx="4" fill="#e8b923"/><text x="351" y="486" font-family="sans-serif" font-size="13" fill="#3a2e05" text-anchor="middle">時間相機</text>'; }
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520"><rect width="400" height="520" fill="'+c[0]+'"/><rect x="0" y="370" width="400" height="150" fill="'+c[1]+'"/><rect x="'+(40+n*30)+'" y="120" width="130" height="200" fill="#ffffff" fill-opacity=".35"/><rect x="'+(210-n*10)+'" y="190" width="150" height="130" fill="#000000" fill-opacity=".12"/><text x="16" y="36" font-family="sans-serif" font-size="22" fill="#fff">'+label+'（範例照片）</text>'+st+'</svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+};
+const F=(kind,name,by,at,extra)=>Object.assign({kind,name,by,at},extra||{});
+
+function seed(){
+  const mk=(o)=>Object.assign({vendor:'',location:'',note:'',files:{quote:[],approval:[],before:[],during:[],after:[],invoice:[]},approvalStatus:'pending',approvalDocNo:'',accepted:false,acceptedAt:'',pay:{status:'none',amount:0,submittedAt:'',paidAt:'',note:''},log:[]},o);
+  return [
+   mk({id:'P-1151201',type:'construction',title:'B 棟頂樓防水整修',vendor:'範例防水工程行',location:'B 棟頂樓',amount:186000,quoteDate:'2026-11-20',note:'頂樓女兒牆周邊滲水，需重新施作防水層',
+     approvalStatus:'approved',approvalDocNo:'範例字第 1151201 號',
+     files:{quote:[F('doc','B棟頂樓防水報價單.pdf','周宏威（範例）','2026-11-20')],approval:[F('doc','承辦同意函.pdf','周宏威（範例）','2026-12-01')],
+       before:[F('photo','施工前_01.jpg','同事 A（範例）','2026-12-03',{src:svgPhotoTall('施工前',0,0,['09:12','2026年12月03日'])}),F('photo','施工前_02.jpg','同事 A（範例）','2026-12-03',{src:svgPhotoTall('施工前',1,1,['13:20','2026年12月10日'])})],
+       during:[F('photo','施工中_01.jpg','同事 A（範例）','2026-12-10',{src:svgPhotoTall('施工中',1,0,['10:45','2026年12月10日'])})],after:[],invoice:[]},
+     updatedBy:'同事 A（範例）',updatedAt:'2026-12-10 15:20',
+     log:[{t:'2026-11-20 09:10',by:'周宏威（範例）',a:'建立案件並上傳報價單'},{t:'2026-11-21 10:00',by:'周宏威（範例）',a:'送出核備資料給承辦'},{t:'2026-12-01 14:30',by:'同事 B（範例）',a:'登錄核備通過，上傳承辦同意函'},{t:'2026-12-03 08:40',by:'同事 A（範例）',a:'上傳施工前照片 2 張'},{t:'2026-12-10 15:20',by:'同事 A（範例）',a:'上傳施工中照片 1 張'}]}),
+   mk({id:'P-1151202',type:'small',title:'管理室文具與耗材',vendor:'範例文具行',location:'管理室',amount:2350,quoteDate:'2026-12-08',
+     approvalStatus:'approved',
+     files:{quote:[F('doc','耗材報價.pdf','同事 C（範例）','2026-12-08')],approval:[F('line','LINE 同意截圖.png','同事 C（範例）','2026-12-09',{line:true})],
+       before:[],
+       during:[F('photo','採購中_01.jpg','同事 C（範例）','2026-12-12',{src:svgPhotoTall('採購中',0,1,['10:45','2026年12月03日'])})],
+       after:[F('photo','到貨_01.jpg','同事 C（範例）','2026-12-14',{src:svgPhotoTall('到貨',1,2,['15:06','2026年12月10日'])})],
+       invoice:[F('doc','發票_AB12345678.jpg','同事 C（範例）','2026-12-15')]},
+     blocks:[{title:'中和安邦社會住宅-管理室文具與耗材小額採購',before:{sub:'quote'},during:{i:0,cap:'耗材到貨'},after:{i:0,cap:'點收完成'}}],
+     smallItems:[{item:'管理室',desc:'文具與耗材一批',amount:2350,doc:'範例-00002350',no:'範例-S01'}],
+     updatedBy:'同事 C（範例）',updatedAt:'2026-12-15 11:05',
+     log:[{t:'2026-12-08 16:00',by:'同事 C（範例）',a:'建立案件並上傳報價'},{t:'2026-12-09 09:30',by:'同事 C（範例）',a:'上傳 LINE 同意截圖'},{t:'2026-12-14 17:10',by:'同事 C（範例）',a:'上傳到貨照片'},{t:'2026-12-15 11:05',by:'同事 C（範例）',a:'上傳發票'}]}),
+   mk({id:'P-1151203',type:'general',title:'地下停車場 LED 燈具更換',vendor:'範例水電材料行',location:'B1～B3 停車場',amount:42800,quoteDate:'2026-12-12',
+     approvalStatus:'submitted',
+     files:{quote:[F('doc','LED燈具報價單.pdf','周宏威（範例）','2026-12-12')],approval:[],before:[],during:[],after:[],invoice:[]},
+     updatedBy:'周宏威（範例）',updatedAt:'2026-12-14 10:15',
+     log:[{t:'2026-12-12 13:20',by:'周宏威（範例）',a:'建立案件並上傳報價單'},{t:'2026-12-14 10:15',by:'周宏威（範例）',a:'整理核備資料送承辦'}]}),
+   mk({id:'P-1151204',type:'general',title:'消防受信總機零件更換',vendor:'範例消防工程公司',location:'管理中心',amount:31500,quoteDate:'2026-11-05',
+     approvalStatus:'approved',approvalDocNo:'範例字第 1151188 號',accepted:true,acceptedAt:'2026-12-08',
+     files:{quote:[F('doc','消防零件報價單.pdf','同事 B（範例）','2026-11-05')],approval:[F('doc','核備公文.pdf','周宏威（範例）','2026-11-12')],
+       before:[F('photo','施工前_01.jpg','同事 B（範例）','2026-11-16',{src:svgPhotoTall('施工前',2,1,['15:06','2026年12月14日'])})],
+       during:[F('photo','施工中_01.jpg','同事 B（範例）','2026-11-20',{src:svgPhotoTall('施工中',2,0,['13:20','2026年12月14日'])})],
+       after:[F('photo','施工後_01.jpg','同事 B（範例）','2026-11-25',{src:svgPhotoTall('施工後',0,2,['13:20','2026年12月03日'])}),F('photo','施工後_02.jpg','同事 B（範例）','2026-11-25',{src:svgPhotoTall('施工後',1,0,['10:45','2026年12月10日'])})],
+       invoice:[F('doc','發票_CD87654321.pdf','同事 B（範例）','2026-12-02')]},
+     blocks:[{title:'中和安邦社會住宅-消防受信總機零件更換',before:{i:0,cap:''},during:{i:0,cap:'零件拆換中'},after:{i:0,cap:'更換完成、測試正常'}},
+             {title:'中和安邦社會住宅-消防受信總機零件更換',before:{i:0,cap:''},during:{i:0,cap:''},after:{i:1,cap:'面板復原'}}],
+     pay:{status:'pending',amount:31500,submittedAt:'2026-12-09',paidAt:'',note:''},
+     updatedBy:'同事 B（範例）',updatedAt:'2026-12-12 09:00',
+     log:[{t:'2026-11-05 10:00',by:'同事 B（範例）',a:'建立案件並上傳報價單'},{t:'2026-11-12 11:20',by:'周宏威（範例）',a:'登錄核備通過'},{t:'2026-12-02 15:00',by:'同事 B（範例）',a:'上傳發票'},{t:'2026-12-08 16:40',by:'周宏威（範例）',a:'彙整驗收資料，確認驗收完成'},{t:'2026-12-09 09:30',by:'周宏威（範例）',a:'送出請款'},{t:'2026-12-12 09:00',by:'同事 B（範例）',a:'請款狀態改為待付款'}]}),
+   mk({id:'P-1151205',type:'construction',title:'A 棟外牆磁磚修補',vendor:'範例營造有限公司',location:'A 棟東側外牆',amount:268000,quoteDate:'2026-12-16',
+     files:{quote:[F('doc','外牆修補報價單.pdf','同事 A（範例）','2026-12-16')],approval:[],before:[],during:[],after:[],invoice:[]},
+     updatedBy:'同事 A（範例）',updatedAt:'2026-12-16 14:00',
+     log:[{t:'2026-12-16 14:00',by:'同事 A（範例）',a:'建立案件並上傳報價單'}]}),
+   mk({id:'P-1151206',type:'small',title:'中庭景觀燈燈泡',vendor:'範例五金行',location:'中庭',amount:960,quoteDate:'2026-12-18',
+     updatedBy:'同事 C（範例）',updatedAt:'2026-12-18 10:30',
+     log:[{t:'2026-12-18 10:30',by:'同事 C（範例）',a:'建立案件'}]}),
+   mk({id:'P-1151107',type:'construction',title:'社區大門自動門馬達更換',vendor:'範例自動門企業',location:'社區大門',amount:54000,quoteDate:'2026-10-15',
+     approvalStatus:'approved',approvalDocNo:'範例字第 1151090 號',accepted:true,acceptedAt:'2026-11-20',
+     files:{quote:[F('doc','自動門報價單.pdf','周宏威（範例）','2026-10-15')],approval:[F('doc','承辦同意函.pdf','周宏威（範例）','2026-10-22')],
+       before:[F('photo','施工前_01.jpg','同事 A（範例）','2026-10-28',{src:svgPhotoTall('施工前',1,1,['13:20','2026年12月10日'])})],
+       during:[F('photo','施工中_01.jpg','同事 A（範例）','2026-11-03',{src:svgPhotoTall('施工中',0,2,['13:20','2026年12月03日'])})],
+       after:[F('photo','施工後_01.jpg','同事 A（範例）','2026-11-10',{src:svgPhotoTall('施工後',2,0,['13:20','2026年12月14日'])})],
+       invoice:[F('doc','發票_EF11223344.pdf','同事 A（範例）','2026-11-15')]},
+     blocks:[{title:'中和安邦社會住宅-社區大門自動門馬達更換',before:{i:0,cap:'馬達異音'},during:{i:0,cap:'馬達到貨'},after:{i:0,cap:'安裝完成'}}],
+     pay:{status:'paid',amount:54000,submittedAt:'2026-11-21',paidAt:'2026-12-05',note:''},
+     updatedBy:'周宏威（範例）',updatedAt:'2026-12-05 16:00',
+     log:[{t:'2026-10-15 09:00',by:'周宏威（範例）',a:'建立案件並上傳報價單'},{t:'2026-10-22 10:00',by:'周宏威（範例）',a:'登錄核備通過'},{t:'2026-11-20 15:00',by:'周宏威（範例）',a:'確認驗收完成'},{t:'2026-11-21 09:00',by:'周宏威（範例）',a:'送出請款'},{t:'2026-12-05 16:00',by:'周宏威（範例）',a:'請款狀態改為已付款'}]})
+  ];
+}
+
+let cases; try{cases=JSON.parse(localStorage.getItem(LS))||seed();}catch(e){cases=seed();}
+let me=localStorage.getItem(LU)||USERS[0];
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(cases));}catch(e){}};
+const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());};
+const today=()=>now().slice(0,10);
+const money=n=>'NT$ '+(Number(n)||0).toLocaleString('zh-TW');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId=id=>cases.find(c=>c.id===id);
+function touch(c,action){c.updatedBy=me;c.updatedAt=now();c.log.push({t:c.updatedAt,by:me,a:action});save();}
+
+// stage status
+function needsDoc(c){return c.type!=='small';}
+function approved(c){return c.approvalStatus==='approved';}
+function stageDone(c,k){
+  const f=c.files;
+  switch(k){
+    case 'quote':return f.quote.length>0&&c.amount>0;
+    case 'approval':return approved(c);
+    case 'before':case 'during':case 'after':case 'invoice':return f[k].length>0;
+    case 'accept':return c.accepted;
+    case 'pay':return c.pay.status==='paid';
+  }
+}
+function locked(c,k){ // construction-related later steps blocked until approved for 一般/施工
+  return needsDoc(c)&&!approved(c)&&['before','during','after','invoice','accept','pay'].includes(k);
+}
+function currentStage(c){for(const s of STAGES){if(!stageDone(c,s.k))return s.k;}return 'done';}
+function stageLabel(c,k){
+  if(k==='done')return '已結案';
+  if(k==='approval'){ if(c.approvalStatus==='submitted')return needsDoc(c)?'核備中':'待 LINE 同意'; return needsDoc(c)?'待送核備':'待 LINE 同意'; }
+  if(k==='accept')return '待彙整驗收';
+  if(k==='pay')return c.pay.status==='none'?'待請款':PAY[c.pay.status];
+  return STAGES.find(s=>s.k===k).n.replace('照片','')+'待補';
+}
+function stageState(c,k){
+  if(locked(c,k))return 'locked';
+  if(stageDone(c,k))return 'done';
+  if(currentStage(c)===k)return 'cur';
+  return 'todo';
+}
+function stateText(c,k){const s=stageState(c,k); if(s==='locked')return '未核備，鎖定'; if(s==='done'){ if(k==='pay')return '已付款'; if(k==='approval')return needsDoc(c)?'核備通過':'LINE 已同意'; if(k==='accept')return '驗收完成'; return '已完成';} if(k==='pay'&&c.pay.status!=='none')return PAY[c.pay.status]; if(k==='approval'&&c.approvalStatus==='submitted')return '核備中'; return s==='cur'?'進行中':'未開始';}
+
+// routing
+let route={v:'list',id:null,stage:null};
+function parse(){
+  const h=location.hash.replace(/^#\/?/,'');
+  const p=h.split('/').filter(Boolean);
+  route={v:p[0]||'list',id:p[1]?decodeURIComponent(p[1]):null,stage:p[2]||null};
+}
+const go=h=>{location.hash=h;};
+
+// view mode
+const params=new URLSearchParams(location.search);
+const embedded=params.get('embed')==='1';
+let view=embedded?'phone':(localStorage.getItem('procurement-demo-view')||'auto');
+function applyView(){
+  const phone = view==='phone' || (view==='auto' && innerWidth<760);
+  const preview = view==='phone' && !embedded && innerWidth>=760;
+  document.body.classList.toggle('m',phone&&!preview);
+  document.body.classList.toggle('preview',preview);
+  document.querySelectorAll('#viewsw button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  if(embedded) document.getElementById('demobar').querySelector('#viewsw').style.display='none';
+}
+document.getElementById('viewsw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;localStorage.setItem('procurement-demo-view',view);render();});
+addEventListener('resize',()=>{if(view==='auto')render();});
+
+const ICON={
+ list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+ plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ pay:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
+ set:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+
+function shell(content,active){
+  const nav=(k,label,icon,href)=>'<button class="navbtn'+(active===k?' on':'')+'" data-go="'+href+'">'+ICON[icon]+'<span>'+label+'</span></button>';
+  return '<div class="app"><aside class="side"><div class="brand"><div class="t">採購施工請款</div><div class="s">中和安邦社宅　DEMO</div></div>'
+   +nav('list','案件列表','list','#/list')+nav('new','新增案件','plus','#/new')+nav('pay','請款追蹤','pay','#/pay')+nav('set','設定','set','#/settings')
+   +'<div class="who"><label for="meSel">目前操作身分（示範同事共用）</label><select id="meSel">'+USERS.map(u=>'<option'+(u===me?' selected':'')+'>'+u+'</option>').join('')+'</select></div></aside>'
+   +'<header class="topbar"><span class="t">採購施工請款 <span class="meta">DEMO</span></span><select id="meSelM" aria-label="目前操作身分">'+USERS.map(u=>'<option'+(u===me?' selected':'')+'>'+u+'</option>').join('')+'</select></header>'
+   +'<main class="main">'+content+'</main></div>'
+   +'<nav class="tabbar">'+[['list','案件','list','#/list'],['new','新增','plus','#/new'],['pay','請款','pay','#/pay'],['set','設定','set','#/settings']].map(([k,l,i,h])=>'<button class="'+(active===k?' on':'')+'" data-go="'+h+'">'+ICON[i]+'<span>'+l+'</span></button>').join('')+'</nav>';
+}
+
+const typeTag=t=>'<span class="tag t'+(t==='general'?1:t==='small'?2:3)+'">'+TYPES[t]+'</span>';
+function mini(c){return '<div class="mini" title="流程進度">'+STAGES.map(s=>{const st=stageState(c,s.k);return '<i class="'+(st==='done'?'d':st==='cur'?'c':st==='locked'?'l':'')+'"></i>';}).join('')+'</div>';}
+function curPill(c){const k=currentStage(c); if(k==='done')return '<span class="pill ok">已結案</span>'; if(k==='approval'&&needsDoc(c)&&!approved(c))return '<span class="pill wait">'+stageLabel(c,k)+'</span>'; return '<span class="pill doing">'+stageLabel(c,k)+'</span>';}
+
+// ---------- list ----------
+let flt={type:'all',stage:'all',q:''};
+function listView(){
+  const all=cases;
+  const cnt=k=>all.filter(c=>currentStage(c)===k).length;
+  const stats='<div class="stats">'
+   +'<div class="stat"><div class="k">全部案件</div><div class="v">'+all.length+'</div><div class="n">範例資料</div></div>'
+   +'<div class="stat"><div class="k">等待核備或 LINE 同意</div><div class="v">'+cnt('approval')+'</div><div class="n">通過前不能動工</div></div>'
+   +'<div class="stat"><div class="k">施工或驗收中</div><div class="v">'+['before','during','after','invoice','accept'].reduce((a,k)=>a+cnt(k),0)+'</div><div class="n">照片、發票、驗收資料</div></div>'
+   +'<div class="stat"><div class="k">請款中</div><div class="v">'+all.filter(c=>c.accepted&&c.pay.status!=='paid').length+'</div><div class="n">已驗收、尚未付款</div></div></div>';
+  const q=flt.q.trim().toLowerCase();
+  const rows=all.filter(c=>(flt.type==='all'||c.type===flt.type)&&(flt.stage==='all'||currentStage(c)===flt.stage)&&(!q||[c.id,c.title,c.vendor,c.location].join(' ').toLowerCase().includes(q)));
+  const filters='<div class="filters"><div class="chips">'+[['all','全部'],['general','一般採購'],['small','小額採購'],['construction','施工']].map(([k,l])=>'<button class="chip'+(flt.type===k?' on':'')+'" data-type="'+k+'">'+l+'</button>').join('')+'</div>'
+   +'<select id="stageF" aria-label="依階段篩選"><option value="all">全部階段</option>'+STAGES.map(s=>'<option value="'+s.k+'"'+(flt.stage===s.k?' selected':'')+'>目前在：'+s.n+'</option>').join('')+'<option value="done"'+(flt.stage==='done'?' selected':'')+'>已結案</option></select>'
+   +'<input type="text" class="search" id="qF" placeholder="搜尋案號、名稱、廠商、位置" value="'+esc(flt.q)+'"></div>';
+  const table='<div class="dtable"><table><thead><tr><th>案號</th><th>案件名稱</th><th>類別</th><th class="amt">金額</th><th>流程進度</th><th>目前階段</th><th>最後修改</th></tr></thead><tbody>'
+   +(rows.length?rows.map(c=>'<tr data-open="'+c.id+'"><td class="cid">'+c.id+'</td><td><div class="ttl">'+esc(c.title)+'</div><div class="meta">'+esc(c.vendor)+'　'+esc(c.location)+'</div></td><td>'+typeTag(c.type)+'</td><td class="amt">'+money(c.amount)+'</td><td>'+mini(c)+'</td><td>'+curPill(c)+'</td><td><div>'+esc(c.updatedBy)+'</div><div class="meta num">'+esc(c.updatedAt)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="empty">沒有符合的案件</td></tr>')
+   +'</tbody></table></div>';
+  const cards='<div class="mlist">'+(rows.length?rows.map(c=>'<div class="mcard" data-open="'+c.id+'"><div class="r1"><span class="cid">'+c.id+'</span>'+typeTag(c.type)+'</div><div class="r2">'+esc(c.title)+'</div><div class="r3">'+mini(c)+'<span class="num">'+money(c.amount)+'</span></div><div class="r3" style="margin-top:6px">'+curPill(c)+'<span class="meta">'+esc(c.updatedBy)+' 改</span></div></div>').join(''):'<div class="empty">沒有符合的案件</div>')+'</div>';
+  return shell('<div class="pagehead"><div><h1>案件列表</h1><div class="sub">共 '+rows.length+' 件（範例資料）</div></div><button class="btn pri" data-go="#/new">新增案件</button></div>'+stats+'<div class="panel">'+filters+table+cards+'</div>','list');
+}
+
+// ---------- detail ----------
+function fileCard(c,k,f,i,canEdit){
+  let body;
+  if(f.kind==='photo') body='<img src="'+f.src+'" alt="'+esc(f.name)+'">';
+  else if(f.kind==='line') body=svgDoc('可以請購嗎？（範例）',0,null,true);
+  else body=svgDoc(k==='quote'?'報價單':k==='invoice'?'發票':'承辦同意函',5,k==='approval'?'核備':'範例');
+  return '<div class="file">'+body+(canEdit?'<button class="rm" data-rm="'+k+':'+i+'" aria-label="移除">移除</button>':'')+'<div class="cap"><div>'+esc(f.name)+'</div><div>'+esc(f.by)+'　<span class="num">'+esc(f.at)+'</span></div></div></div>';
+}
+function uploadBox(k,label,accept,off){
+  return '<label class="upload'+(off?' off':'')+'"><input type="file" data-up="'+k+'" accept="'+accept+'" multiple'+(off?' disabled':'')+'><span>'+label+'</span><span class="meta">DEMO 只在瀏覽器內模擬，不會上傳</span></label>';
+}
+
+function detailView(){
+  const c=byId(route.id); if(!c) return shell('<div class="empty">找不到案件</div>','list');
+  let sel=route.stage||currentStage(c); if(sel==='done')sel='pay'; if(!STAGES.some(s=>s.k===sel))sel='quote';
+  const stepper='<div class="stepper">'+STAGES.map((s,i)=>{const st=stageState(c,s.k);return '<button class="step '+st+(s.k===sel?' sel':'')+'" data-stage="'+s.k+'"><span class="dot">'+(st==='done'?'✓':st==='locked'?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':i+1)+'</span><span class="lb">'+s.n+'</span><span class="st">'+stateText(c,s.k)+'</span></button>';}).join('')+'</div>';
+  const info='<div class="dhead"><div><button class="btn link back" data-go="#/list">‹ 回案件列表</button><h1>'+esc(c.title)+'</h1><div class="row"><span class="cid">'+c.id+'</span>'+typeTag(c.type)+curPill(c)+'<span class="num"><b>'+money(c.amount)+'</b></span></div><div class="meta" style="margin-top:6px">最後修改：'+esc(c.updatedBy)+'　<span class="num">'+esc(c.updatedAt)+'</span></div></div>'
+    +'<div style="display:flex;gap:8px"><button class="btn" data-go="#/edit/'+c.id+'">編輯案件</button><button class="btn" data-go="#/accept/'+c.id+'">驗收資料</button></div></div>';
+  const aside='<div class="sideinfo"><div class="panel"><h2>案件資料</h2><dl class="kv"><dt>類別</dt><dd>'+TYPES[c.type]+'</dd><dt>廠商</dt><dd>'+esc(c.vendor||'—')+'</dd><dt>位置</dt><dd>'+esc(c.location||'—')+'</dd><dt>金額</dt><dd class="num">'+money(c.amount)+'</dd><dt>同意方式</dt><dd>'+(needsDoc(c)?'發文核備（需報價或採購金額）':'LINE 同意')+'</dd>'+(c.note?'<dt>說明</dt><dd>'+esc(c.note)+'</dd>':'')+'</dl></div>'
+    +'<div class="panel"><h2>修改紀錄</h2><ul class="log">'+c.log.slice().reverse().slice(0,8).map(l=>'<li><div><span class="avatar">'+esc(l.by.slice(-4,-3)||l.by[0])+'</span>'+esc(l.by)+'　'+esc(l.a)+'</div><div class="t">'+esc(l.t)+'</div></li>').join('')+'</ul><div style="margin-top:8px"><button class="btn sm" data-collab="'+c.id+'">模擬同事修改一筆</button></div></div></div>';
+  return shell(info+stepper+'<div class="detail"><div class="panel stage">'+stagePanel(c,sel)+'</div>'+aside+'</div>','list');
+}
+
+function stagePanel(c,k){
+  const s=STAGES.find(x=>x.k===k); const f=c.files; const isLocked=locked(c,k);
+  const head=(desc)=>'<div class="sh"><h2>'+s.n+'</h2><span class="pill '+(isLocked?'lock':stageDone(c,k)?'ok':'doing')+'">'+stateText(c,k)+'</span></div><div class="desc">'+desc+'</div>';
+  const lockNote=isLocked?'<div class="notice lock">'+TYPES[c.type]+'需要先發文核備並通過，才能開始施工。請先完成「承辦同意（核備）」。</div>':'';
+  if(k==='quote'){
+    return head('上傳要給承辦看的報價單，並填寫報價或採購金額。'+(needsDoc(c)?'發文核備會用到這個金額。':'小額採購也先留下報價，方便之後驗收。'))
+     +'<dl class="kv"><dt>報價金額</dt><dd class="num">'+money(c.amount)+'</dd><dt>報價日期</dt><dd class="num">'+esc(c.quoteDate||'—')+'</dd><dt>廠商</dt><dd>'+esc(c.vendor||'—')+'</dd></dl>'
+     +'<div class="files">'+f.quote.map((x,i)=>fileCard(c,k,x,i,true)).join('')+uploadBox(k,'＋ 上傳報價單','image/*,.pdf')+'</div>'
+     +'<div class="actions"><button class="btn" data-go="#/edit/'+c.id+'">修改金額或資料</button>'+(f.quote.length?'<button class="btn pri" data-stage="approval">下一步：承辦同意</button>':'')+'</div>';
+  }
+  if(k==='approval'){
+    const hasQuote=f.quote.length>0&&c.amount>0;
+    if(!needsDoc(c)){
+      return head('小額採購只要 LINE 同意即可，附上 LINE 同意的截圖作為「LINE 同意」紀錄。')
+       +'<div class="files">'+f.approval.map((x,i)=>fileCard(c,k,x,i,true)).join('')+uploadBox(k,'＋ 附上 LINE 同意截圖','image/*')+'</div>'
+       +(approved(c)?'<div class="notice ok">LINE 同意已附上，可以開始進行。</div>':'<div class="notice info">附上 LINE 同意截圖後，就會標記為已同意。</div>')
+       +(approved(c)?'<div class="actions"><button class="btn pri" data-stage="before">下一步：施工前照片</button></div>':'');
+    }
+    const st=c.approvalStatus;
+    return head('一般採購與施工要先發文核備，核備資料需要附上客戶的報價或採購金額。通過後上傳承辦同意函或核備公文。')
+     +'<dl class="kv"><dt>核備金額</dt><dd class="num">'+money(c.amount)+(hasQuote?'':'　<span class="pill wait">尚未有報價</span>')+'</dd><dt>報價單</dt><dd>'+(f.quote.length?esc(f.quote[0].name):'尚未上傳')+'</dd><dt>核備狀態</dt><dd>'+(st==='approved'?'<span class="pill ok">核備通過</span>':st==='submitted'?'<span class="pill wait">核備中</span>':'<span class="pill none">尚未送核備</span>')+'</dd>'+(c.approvalDocNo?'<dt>公文文號</dt><dd>'+esc(c.approvalDocNo)+'</dd>':'')+'</dl>'
+     +(!hasQuote?'<div class="notice lock">送核備前要先上傳報價單並填寫金額。</div>':'')
+     +'<div class="files">'+f.approval.map((x,i)=>fileCard(c,k,x,i,true)).join('')+uploadBox(k,'＋ 上傳承辦同意函／核備公文','image/*,.pdf',st==='pending')+'</div>'
+     +'<div class="actions">'
+     +(st==='pending'?'<button class="btn pri" data-appr="submitted"'+(hasQuote?'':' disabled')+'>標記為已送核備</button>':'')
+     +(st==='submitted'?'<button class="btn pri" data-appr="approved">標記核備通過</button><button class="btn" data-appr="pending">撤回</button>':'')
+     +(st==='approved'?'<button class="btn pri" data-stage="before">下一步：施工前照片</button><button class="btn" data-appr="submitted">取消核備通過</button>':'')
+     +'</div>';
+  }
+  if(['before','during','after'].includes(k)){
+    const names={before:'施工前',during:'施工中',after:'施工後'};
+    const next={before:'during',during:'after',after:'invoice'};
+    return head('上傳'+names[k]+'的照片，驗收資料會自動帶入。')+lockNote
+     +'<div class="files">'+f[k].map((x,i)=>fileCard(c,k,x,i,!isLocked)).join('')+uploadBox(k,'＋ 上傳'+names[k]+'照片','image/*',isLocked)+'</div>'
+     +(f[k].length&&!isLocked?'<div class="actions"><button class="btn pri" data-stage="'+next[k]+'">下一步：'+STAGES.find(x=>x.k===next[k]).n+'</button></div>':'');
+  }
+  if(k==='invoice'){
+    return head('上傳廠商開立的發票或收據。')+lockNote
+     +'<div class="files">'+f.invoice.map((x,i)=>fileCard(c,k,x,i,!isLocked)).join('')+uploadBox(k,'＋ 上傳發票','image/*,.pdf',isLocked)+'</div>'
+     +(f.invoice.length&&!isLocked?'<div class="actions"><button class="btn pri" data-stage="accept">下一步：驗收資料</button></div>':'');
+  }
+  if(k==='accept'){
+    const items=checkItems(c); const miss=items.filter(x=>!x.ok);
+    return head('把報價單、'+(needsDoc(c)?'承辦同意函':'LINE 同意')+'、施工前中後照片和發票匯集成一份驗收資料，可以預覽和列印。')+lockNote
+     +'<table class="check"><thead><tr><th>項目</th><th>狀態</th></tr></thead><tbody>'+items.map(x=>'<tr style="cursor:default"><td>'+x.n+'</td><td>'+(x.ok?'<span class="pill ok">已備妥（'+x.c+'）</span>':'<span class="pill wait">缺少</span>')+'</td></tr>').join('')+'</tbody></table>'
+     +(c.accepted?'<div class="notice ok" style="margin-top:16px">驗收完成　<span class="num">'+esc(c.acceptedAt)+'</span></div>':'')
+     +'<div class="actions"><button class="btn" data-go="#/accept/'+c.id+'">預覽驗收資料</button>'
+     +(!isLocked&&!c.accepted?'<button class="btn pri" data-accept="1"'+(miss.length?' disabled title="資料尚未齊全"':'')+'>確認驗收完成</button>':'')
+     +(c.accepted?'<button class="btn pri" data-stage="pay">下一步：請款</button>':'')+'</div>'
+     +(miss.length&&!c.accepted&&!isLocked?'<div class="meta" style="margin-top:8px">還缺：'+miss.map(x=>x.n).join('、')+'，補齊後才能確認驗收。</div>':'');
+  }
+  if(k==='pay'){
+    const p=c.pay; const canPay=c.accepted;
+    return head('驗收完成後送出請款，並追蹤付款狀態。')
+     +(!canPay?'<div class="notice lock">要先完成驗收，才能送出請款。</div>':'')
+     +'<dl class="kv"><dt>請款金額</dt><dd class="num"><b>'+money(p.amount||c.amount)+'</b></dd><dt>請款狀態</dt><dd><span class="pill '+(p.status==='paid'?'ok':p.status==='none'?'none':'doing')+'">'+PAY[p.status]+'</span></dd>'
+     +(p.submittedAt?'<dt>送出日期</dt><dd class="num">'+esc(p.submittedAt)+'</dd>':'')+(p.paidAt?'<dt>付款日期</dt><dd class="num">'+esc(p.paidAt)+'</dd>':'')+'</dl>'
+     +'<div class="chips" style="margin-bottom:8px">'+['submitted','pending','paid'].map(s=>'<button class="chip'+(p.status===s?' on':'')+'" data-pay="'+s+'"'+(canPay?'':' disabled')+'>'+PAY[s]+'</button>').join('')+'</div>'
+     +(c.type==='small'?'<div style="margin-top:16px">'+smallPayTable([c])+'</div>':'')
+     +'<div class="actions">'+(canPay&&p.status==='none'?'<button class="btn pri" data-pay="submitted">送出請款</button>':'')+'<button class="btn" data-go="#/accept/'+c.id+'">查看驗收資料</button></div>';
+  }
+}
+
+function checkItems(c){
+  const f=c.files;
+  return [
+   {n:'報價單',ok:f.quote.length>0,c:f.quote.length+' 份'},
+   {n:needsDoc(c)?'承辦同意函／核備公文':'LINE 同意',ok:approved(c)&&(needsDoc(c)||f.approval.length>0),c:needsDoc(c)?(f.approval.length?f.approval.length+' 份':'已核備'):f.approval.length+' 張'},
+   {n:'施工前照片',ok:f.before.length>0,c:f.before.length+' 張'},
+   {n:'施工中照片',ok:f.during.length>0,c:f.during.length+' 張'},
+   {n:'施工後照片',ok:f.after.length>0,c:f.after.length+' 張'},
+   {n:'發票',ok:f.invoice.length>0,c:f.invoice.length+' 份'}
+  ];
+}
+
+// ---------- acceptance ----------
+function subDoc(kind,c){
+  if(kind==='quote'){
+    return '<div class="subdoc"><span class="subtag">替代文件</span><div class="dh">'+esc(c.vendor||'範例廠商')+'　報價單</div><div style="font-size:9px">客戶：中和安邦社會住宅（範例）</div><table><tr><th>品名</th><th>數量</th><th>金額</th></tr><tr><td>'+esc(c.title)+'</td><td>1</td><td>'+(c.amount||0).toLocaleString('zh-TW')+'</td></tr><tr><td>&nbsp;</td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td></tr></table><div class="tot">合計 '+money(c.amount)+'（範例）</div></div>';
+  }
+  if(kind==='line') return '<div class="subdoc"><span class="subtag">替代文件</span>'+svgDoc('可以請購嗎？（範例）',0,null,true).replace('<div class="doc line">','').replace(/<\/div>$/,'')+'</div>';
+  return '<div class="subdoc"><span class="subtag">替代文件</span><div class="dh">承辦同意函</div><div style="height:4px;background:#e4e6e3"></div><div style="height:4px;background:#e4e6e3"></div><div style="height:4px;background:#e4e6e3;width:60%"></div></div>';
+}
+function docPreview(kind,c){
+  if(kind==='invoice') return '<div class="subdoc" style="aspect-ratio:4/3;width:70%"><div class="dh">電子發票證明聯（範例）</div><div style="font-size:10px">發票號碼：範例-00000000</div><div style="font-size:10px">品名：'+esc(c.title)+'</div><div style="font-size:10px">賣方：'+esc(c.vendor||'範例廠商')+'</div><div class="tot">總計 '+money(c.amount)+'</div></div>';
+  if(kind==='approval'&&!needsDoc(c)) return '<div style="width:50%">'+svgDoc('可以請購嗎？（範例）',0,null,true)+'</div>';
+  return subDoc(kind==='approval'?'approval':'quote',c).replace('<span class="subtag">替代文件</span>','');
+}
+const STAGE_N={before:'施工前',during:'施工中',after:'施工後'};
+function blocksOf(c){
+  if(c.blocks&&c.blocks.length) return c.blocks;
+  const n=Math.max(1,c.files.before.length,c.files.during.length,c.files.after.length);
+  const arr=[];
+  for(let i=0;i<n;i++){ const b={title:'中和安邦社會住宅-'+c.title};
+    ['before','during','after'].forEach(k=>{ b[k]=c.files[k][i]?{i,cap:''}:(c.files[k].length?null:{sub:k==='before'&&c.files.quote.length?'quote':null}); });
+    arr.push(b);}
+  return arr;
+}
+function cellHtml(c,b,bi,k,edit){
+  const cell=b[k]; const f=c.files[k];
+  let inner='',cap='';
+  if(cell&&cell.sub){
+    inner=subDoc(cell.sub,c);
+    cap='以'+(cell.sub==='quote'?'報價單':cell.sub==='line'?'LINE 同意圖':'承辦同意函')+'替代（無'+STAGE_N[k]+'照片）';
+  } else if(cell&&f[cell.i]){
+    const ph=f[cell.i]; inner='<img src="'+(ph.src||svgPhotoTall(STAGE_N[k],1,0,['10:00','2026年12月01日']))+'" alt="'+esc(ph.name)+'">'; cap=cell.cap||'';
+  } else {
+    inner='<div class="none">尚未上傳'+STAGE_N[k]+'照片</div>';
+    if(edit){
+      const opts=[]; if(c.files.quote.length)opts.push(['quote','以報價單替代']); if(!needsDoc(c)&&c.files.approval.length)opts.push(['line','以 LINE 同意圖替代']); if(needsDoc(c)&&c.files.approval.length)opts.push(['approval','以承辦同意函替代']);
+      if(opts.length) inner+='<select class="subsel" data-sub="'+bi+':'+k+'" style="font-size:12px;min-height:28px"><option value="">選擇替代文件</option>'+opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select>';
+    }
+  }
+  const capHtml=(edit&&cell&&!cell.sub&&f[cell.i])?'<input type="text" class="capin noprint" data-cap="'+bi+':'+k+'" value="'+esc(cap)+'" placeholder="照片說明"><div class="cap printonly">'+esc(cap)+'</div>':'<div class="cap">'+esc(cap)+'</div>';
+  return '<div>'+inner+(cap||edit?capHtml:'')+(edit&&cell&&cell.sub?'<button class="btn sm noprint" data-unsub="'+bi+':'+k+'">取消替代</button>':'')+'</div>';
+}
+function blockHtml(c,b,bi,edit){
+  return '<div class="blk"><div class="bt">'+esc(b.title)+'</div><div class="bh"><div>施工前</div><div>施工中</div><div>施工後</div></div><div class="br">'
+   +['before','during','after'].map(k=>cellHtml(c,b,bi,k,edit)).join('')+'</div></div>';
+}
+function letterHtml(c){
+  return '<div class="letter"><h2>華頓公寓大廈管理維護股份有限公司　函</h2><div class="lh">（範例資料）<br>地址：範例地址<br>聯絡人：範例承辦人</div>'
+   +'<p>受文者：新北市住宅及都市更新中心</p><p style="margin-top:20px">主旨：辦理「新北市中和安邦青年社會住宅管理維護委託專業服務案」'+esc(c.title)+TYPES[c.type]+'驗收核銷乙案。</p>'
+   +'<p style="margin-top:16px">說明：</p><p>一、依照契約「實作實算」項下之項目辦理。</p>'
+   +'<p>二、該項目已完成，附件含驗收照片（施工前、施工中、施工後）、報價單及廠商發票'+(needsDoc(c)?'、承辦同意函':'、LINE 同意圖')+'，請查照。</p>'
+   +'<p>三、該項目含稅總計 '+money(c.amount)+'，由本公司先行代墊，請查核後辦理核銷。</p><p style="margin-top:20px">正本：新北市住宅及都市更新中心</p></div>';
+}
+function smallPayTable(list){
+  let total=0;
+  const rows=list.map((c,i)=>{ const amt=c.pay.amount||c.amount; total+=amt;
+    const items=(c.smallItems&&c.smallItems.length)?c.smallItems:[{item:c.location||TYPES[c.type],desc:c.title,amount:amt,doc:'—',no:c.id.replace('P-','範例-')}];
+    return items.map((it,j)=>'<tr>'+(j===0?'<td rowspan="'+items.length+'">'+(i+1)+'</td><td rowspan="'+items.length+'">'+esc(it.item)+'</td>':'')
+      +'<td class="l">'+esc(it.desc)+'</td><td class="amt">'+Number(it.amount).toLocaleString('zh-TW')+'</td><td>'+esc(it.doc)+'</td>'
+      +(j===0?'<td rowspan="'+items.length+'">'+esc(it.no)+'</td><td rowspan="'+items.length+'" class="att">1.發票<br>2.LINE同意圖<br>3.採購照片</td>':'')+'</tr>').join('');
+  }).join('');
+  return '<h2 class="pth">小額支出請款總表</h2><div class="tscroll"><table class="ptable"><thead><tr><th style="width:7%">序次</th><th style="width:13%">項目</th><th>摘要</th><th style="width:14%">核銷請款金額</th><th style="width:16%">單據號碼</th><th style="width:11%">編號</th><th style="width:14%">附件</th></tr></thead><tbody>'
+   +(rows||'<tr><td colspan="7">目前沒有小額採購案件</td></tr>')
+   +'<tr><td colspan="3">本次請款金額總計</td><td class="amt" style="font-weight:600">$'+total.toLocaleString('zh-TW')+'</td><td></td><td></td><td></td></tr></tbody></table></div><div class="meta" style="margin-top:6px;text-align:right">範例資料</div>';
+}
+function acceptView(){
+  const c=byId(route.id); if(!c) return shell('<div class="empty">找不到案件</div>','list');
+  const blocks=blocksOf(c); if(!c.blocks) c.blocks=blocks;
+  const pages=[];
+  pages.push('<div class="sheet"><span class="wm2">範例資料</span>'+letterHtml(c)+'<span class="pn">第 1 頁</span></div>');
+  for(let i=0;i<blocks.length;i+=3){
+    pages.push('<div class="sheet"><span class="wm2">範例資料</span>'+blocks.slice(i,i+3).map((b,j)=>blockHtml(c,b,i+j,true)).join('')+'<span class="pn">第 '+(pages.length+1)+' 頁</span></div>');
+  }
+  const atts=[['invoice','廠商發票'],['quote','報價單'],['approval',needsDoc(c)?'承辦同意函／核備公文':'LINE 同意圖']];
+  atts.forEach(([k,l])=>{ if(c.files[k].length||k!=='approval') pages.push('<div class="sheet"><span class="wm2">範例資料</span><div style="text-align:center;font-size:13px;border:1px solid #000;padding:3px">中和安邦社會住宅-'+esc(c.title)+'　附件：'+l+'</div><div class="attach">'+docPreview(k,c)+'</div><span class="pn">第 '+(pages.length+1)+' 頁</span></div>'); });
+  if(c.type==='small') pages.push('<div class="sheet"><span class="wm2">範例資料</span>'+smallPayTable([c])+'<span class="pn">第 '+(pages.length+1)+' 頁</span></div>');
+  const items=checkItems(c);
+  const summary='<div class="panel noprint" style="padding:12px 16px;max-width:794px;margin:0 auto 16px;display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center"><b>資料檢核</b>'+items.map(x=>'<span class="pill '+(x.ok?'ok':'wait')+'">'+x.n+(x.ok?' ✓':' 缺少')+'</span>').join('')+'<span class="meta">版面依驗收 SAMPLE：每個區塊上方是案件標題，下面三欄為施工前、施工中、施工後；沒有照片的欄位可用其他文件替代</span></div>';
+  return shell('<div class="pagehead noprint"><div><button class="btn link back" data-go="#/case/'+c.id+'/accept">‹ 回案件</button><h1>驗收資料預覽</h1><div class="sub">'+esc(c.title)+'　'+TYPES[c.type]+'（範例資料）</div></div><div style="display:flex;gap:8px"><button class="btn pri" id="printBtn">列印／存成 PDF</button></div></div>'+summary+pages.join(''),'list');
+}
+
+// ---------- form ----------
+// ---------- form ----------
+function formView(edit){
+  const c=edit?byId(route.id):null;
+  if(edit&&!c) return shell('<div class="empty">找不到案件</div>','list');
+  const v=c||{type:'general',title:'',vendor:'',location:'',amount:'',quoteDate:today(),note:''};
+  return shell('<div class="pagehead"><div>'+(edit?'<button class="btn link back" data-go="#/case/'+c.id+'">‹ 回案件</button>':'')+'<h1>'+(edit?'編輯案件':'新增案件')+'</h1><div class="sub">以「'+esc(me)+'」身分'+(edit?'修改':'建立')+'，會記錄最後修改人</div></div></div>'
+   +'<form class="panel fgrid" id="caseForm"><div class="fld full"><label>採購類別</label><div class="radios">'+Object.entries(TYPES).map(([k,l])=>'<label><input type="radio" name="type" value="'+k+'"'+(v.type===k?' checked':'')+'>'+l+'</label>').join('')+'</div><div class="hint" id="typeHint"></div></div>'
+   +'<div class="fld full"><label for="fTitle">案件名稱</label><input type="text" id="fTitle" value="'+esc(v.title)+'" required></div>'
+   +'<div class="fld"><label for="fVendor">廠商（範例）</label><input type="text" id="fVendor" value="'+esc(v.vendor)+'"></div>'
+   +'<div class="fld"><label for="fLoc">位置</label><input type="text" id="fLoc" value="'+esc(v.location)+'"></div>'
+   +'<div class="fld"><label for="fAmt">報價或採購金額（NT$）</label><input type="number" id="fAmt" min="0" value="'+esc(v.amount)+'"></div>'
+   +'<div class="fld"><label for="fDate">報價日期</label><input type="date" id="fDate" value="'+esc(v.quoteDate)+'"></div>'
+   +'<div class="fld full"><label for="fNote">說明</label><textarea id="fNote" rows="3">'+esc(v.note)+'</textarea></div>'
+   +'<div class="fld full" style="flex-direction:row;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-go="'+(edit?'#/case/'+c.id:'#/list')+'">取消</button><button type="submit" class="btn pri">'+(edit?'儲存修改':'建立案件')+'</button></div></form>',edit?'list':'new');
+}
+
+// ---------- payment tracking ----------
+function payView(){
+  const rows=cases.filter(c=>c.accepted);
+  const sum=s=>rows.filter(c=>c.pay.status===s).reduce((a,c)=>a+(c.pay.amount||c.amount),0);
+  return shell('<div class="pagehead"><div><h1>請款追蹤</h1><div class="sub">已驗收的案件（範例資料）</div></div></div>'
+   +'<div class="stats"><div class="stat"><div class="k">待請款</div><div class="v" style="font-size:20px">'+money(sum('none'))+'</div></div><div class="stat"><div class="k">已送出請款</div><div class="v" style="font-size:20px">'+money(sum('submitted'))+'</div></div><div class="stat"><div class="k">待付款</div><div class="v" style="font-size:20px">'+money(sum('pending'))+'</div></div><div class="stat"><div class="k">已付款</div><div class="v" style="font-size:20px">'+money(sum('paid'))+'</div></div></div>'
+   +'<div class="panel">'+(rows.length?rows.map(c=>'<div class="mcard" data-go="#/case/'+c.id+'/pay" style="display:block"><div class="r1"><span class="ttl">'+esc(c.title)+'</span><span class="pill '+(c.pay.status==='paid'?'ok':c.pay.status==='none'?'none':'doing')+'">'+PAY[c.pay.status]+'</span></div><div class="r3"><span>'+c.id+'　'+TYPES[c.type]+'</span><span class="num">'+money(c.pay.amount||c.amount)+'</span></div></div>').join(''):'<div class="empty">還沒有已驗收的案件</div>')+'</div><div class="panel" style="padding:20px;margin-top:16px">'+smallPayTable(cases.filter(c=>c.type==='small'))+'</div>','pay');
+}
+
+// ---------- settings ----------
+function settingsView(){
+  return shell('<div class="pagehead"><div><h1>設定</h1></div></div><div class="panel" style="padding:20px 24px;max-width:760px">'
+   +'<h2>資料庫（正式版規劃）</h2><p class="sub">正式系統規劃使用之前「旅遊趣」的資料庫（Firebase 專案），讓同事可以一起新增、修改同一份資料。這個 DEMO 沒有連接資料庫，所有修改只存在這個瀏覽器。</p>'
+   +'<h2 style="margin-top:20px">同事共用（示範）</h2><p class="sub">在左側或上方切換「目前操作身分」，就能示範不同同事修改案件。每個案件會顯示最後修改的人和時間。</p>'
+   +'<h2 style="margin-top:20px">DEMO 資料</h2><p class="sub">所有案件都是虛構的範例資料。</p><button class="btn" id="resetBtn">重設為範例資料</button></div>','set');
+}
+
+// ---------- render ----------
+function render(){
+  parse(); applyView();
+  const root=document.getElementById('root');
+  if(document.body.classList.contains('preview')){
+    const q=new URLSearchParams(location.search); q.set('embed','1');
+    root.innerHTML='<div class="frame"><iframe title="手機版預覽" src="'+location.pathname+'?'+q.toString()+location.hash+'"></iframe></div>';
+    return;
+  }
+  let html,active='list';
+  switch(route.v){
+    case 'case': html=detailView();break;
+    case 'accept': html=acceptView();break;
+    case 'new': html=formView(false);active='new';break;
+    case 'edit': html=formView(true);break;
+    case 'pay': html=payView();active='pay';break;
+    case 'settings': html=settingsView();active='set';break;
+    default: html=listView();
+  }
+  root.innerHTML=html;
+  const hint=document.getElementById('typeHint');
+  if(hint){const upd=()=>{const t=document.querySelector('input[name=type]:checked').value;hint.textContent=t==='small'?'小額採購：承辦同意只要附 LINE 同意截圖。':'一般採購與施工：要先發文核備並通過，才能開始施工。';};document.querySelectorAll('input[name=type]').forEach(r=>r.onchange=upd);upd();}
+}
+addEventListener('hashchange',render);
+
+let toastT;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const g=t.closest('[data-go]'); if(g){go(g.dataset.go);return;}
+  const o=t.closest('[data-open]'); if(o){go('#/case/'+o.dataset.open);return;}
+  const ty=t.closest('[data-type]'); if(ty){flt.type=ty.dataset.type;render();return;}
+  const st=t.closest('[data-stage]'); if(st&&route.v==='case'){go('#/case/'+route.id+'/'+st.dataset.stage);return;}
+  const c=route.id?byId(route.id):null;
+  const ap=t.closest('[data-appr]');
+  if(ap&&c){ if(ap.disabled)return; const s=ap.dataset.appr; c.approvalStatus=s; if(s!=='approved'){} touch(c,s==='approved'?'登錄核備通過':s==='submitted'?'標記為已送核備':'撤回核備狀態'); render(); toast('已更新核備狀態'); return;}
+  const rm=t.closest('[data-rm]');
+  if(rm&&c){const [k,i]=rm.dataset.rm.split(':');const f=c.files[k].splice(+i,1)[0]; if(k==='approval'&&!needsDoc(c)&&!c.files.approval.length)c.approvalStatus='pending'; touch(c,'移除附件 '+f.name); render(); return;}
+  const ac=t.closest('[data-accept]');
+  if(ac&&c){ if(ac.disabled)return; c.accepted=true;c.acceptedAt=today(); if(!c.pay.amount)c.pay.amount=c.amount; touch(c,'彙整驗收資料，確認驗收完成'); render(); toast('已確認驗收完成'); return;}
+  const py=t.closest('[data-pay]');
+  if(py&&c){ if(py.disabled)return; const s=py.dataset.pay; c.pay.status=s; c.pay.amount=c.pay.amount||c.amount; if(s==='submitted'&&!c.pay.submittedAt)c.pay.submittedAt=today(); if(s==='paid')c.pay.paidAt=today(); touch(c,'請款狀態改為'+PAY[s]); render(); toast('請款狀態：'+PAY[s]); return;}
+  const cb=t.closest('[data-collab]');
+  if(cb){const cc=byId(cb.dataset.collab); const others=USERS.filter(u=>u!==cc.updatedBy&&u!==me); const u=others[Math.floor(Math.random()*others.length)]||USERS[1]; const prev=me; me=u; const acts=['補上備註','更新廠商聯絡紀錄','檢查附件']; cc.note=(cc.note||''); touch(cc,'同事修改（示範）：'+acts[Math.floor(Math.random()*acts.length)]); me=prev; render(); toast(u+' 修改了這個案件'); return;}
+  const sb=t.closest('[data-unsub]');
+  if(sb&&c){const [bi,k]=sb.dataset.unsub.split(':'); c.blocks[+bi][k]=null; touch(c,'取消'+STAGE_N[k]+'替代文件'); render(); return;}
+  if(t.id==='printBtn'){window.print();return;}
+  if(t.id==='resetBtn'){cases=seed();save();toast('已重設為範例資料');go('#/list');render();return;}
+});
+document.addEventListener('input',e=>{
+  if(e.target.dataset&&e.target.dataset.cap&&route.v==='accept'){ const c=byId(route.id); const [bi,k]=e.target.dataset.cap.split(':'); if(c.blocks&&c.blocks[+bi][k]){ c.blocks[+bi][k].cap=e.target.value; save(); } return; }
+  if(e.target.id==='qF'){flt.q=e.target.value;const pos=e.target.selectionStart;render();const q=document.getElementById('qF');if(q){q.focus();q.setSelectionRange(pos,pos);}}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='stageF'){flt.stage=t.value;render();return;}
+  if(t.id==='meSel'||t.id==='meSelM'){me=t.value;localStorage.setItem(LU,me);render();toast('目前身分：'+me);return;}
+  if(t.dataset&&t.dataset.sub&&route.v==='accept'){ const c=byId(route.id); const [bi,k]=t.dataset.sub.split(':'); if(t.value){ if(!c.blocks)c.blocks=blocksOf(c); c.blocks[+bi][k]={sub:t.value}; touch(c,STAGE_N[k]+'以替代文件代替照片'); render(); toast('已放入替代文件'); } return; }
+  if(t.dataset&&t.dataset.up){
+    const c=byId(route.id); const k=t.dataset.up; const files=[...t.files]; if(!c||!files.length)return;
+    let pending=files.length;
+    files.forEach(file=>{
+      const isImg=file.type.startsWith('image/');
+      const add=(src)=>{ c.files[k].push(F(k==='before'||k==='during'||k==='after'||(isImg&&k!=='approval'&&k!=='quote'&&k!=='invoice')?'photo':(k==='approval'&&!needsDoc(c)?'line':'doc'),file.name,me,today(),src?{src}:{}));
+        if(--pending===0){ if(k==='approval'&&!needsDoc(c))c.approvalStatus='approved'; touch(c,'上傳'+(k==='approval'&&!needsDoc(c)?'LINE 同意截圖':STAGES.find(s=>s.k===k).n)+' '+files.length+' 個檔案'); render(); toast('已加入附件（僅存在瀏覽器）'); } };
+      if(isImg&&(k==='before'||k==='during'||k==='after')){ const r=new FileReader(); r.onload=()=>{ // shrink to keep localStorage small
+          const img=new Image(); img.onload=()=>{const cv=document.createElement('canvas');const w=480,h=Math.round(img.height*w/img.width)||360;cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);add(cv.toDataURL('image/jpeg',.7));}; img.onerror=()=>add(svgPhoto('照片',0,0)); img.src=r.result; }; r.readAsDataURL(file); }
+      else if(isImg&&k==='approval'&&!needsDoc(c)) add(null);
+      else add(null);
+    });
+  }
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='caseForm')return; e.preventDefault();
+  const type=document.querySelector('input[name=type]:checked').value;
+  const data={type,title:document.getElementById('fTitle').value.trim(),vendor:document.getElementById('fVendor').value.trim(),location:document.getElementById('fLoc').value.trim(),amount:Number(document.getElementById('fAmt').value)||0,quoteDate:document.getElementById('fDate').value,note:document.getElementById('fNote').value.trim()};
+  if(!data.title){toast('請填案件名稱');return;}
+  if(route.v==='edit'){const c=byId(route.id); const typeChanged=c.type!==type; Object.assign(c,data); if(typeChanged&&c.approvalStatus==='approved'){} touch(c,'修改案件資料'); go('#/case/'+c.id);}
+  else{
+    const d=new Date(),p=n=>String(n).padStart(2,'0'); let n=cases.length+1; let id;
+    do{ id='P-'+(d.getFullYear()-1911)+p(d.getMonth()+1)+String(n).padStart(2,'0'); n++; }while(byId(id));
+    const c=Object.assign({id,files:{quote:[],approval:[],before:[],during:[],after:[],invoice:[]},approvalStatus:'pending',approvalDocNo:'',accepted:false,acceptedAt:'',pay:{status:'none',amount:0,submittedAt:'',paidAt:'',note:''},log:[]},data);
+    cases.unshift(c); touch(c,'建立案件'); go('#/case/'+id+'/quote');
+  }
+  toast('已儲存');
+});
+render();
+</script>
+</body>
+</html>
