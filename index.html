@@ -329,6 +329,8 @@ body.m .icards{display:flex;flex-direction:column;gap:10px}
 .icard .subv{min-height:38px;display:flex;align-items:center;font-size:16px;color:var(--text);font-weight:500}
 .itot{display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--surface2);border-radius:10px;margin-top:4px}
 .itot b{font-size:20px;font-weight:600}
+.pending-amt{color:var(--text3);font-weight:400;font-size:.9em}
+input[readonly]{background:var(--surface2);color:var(--text2)}
 </style>
 </head>
 <body>
@@ -356,7 +358,7 @@ function stageName(k){return (k==='items'?ITEM_STAGE:STAGES.find(s=>s.k===k)||{n
 const TYPES={general:'一般採購',small:'小額採購',construction:'施工'};
 const PAY={none:'未請款',submitted:'已送出請款',pending:'待付款',paid:'已付款'};
 const USERS=['周宏威（範例）','同事 A（範例）','同事 B（範例）','同事 C（範例）'];
-const LS='procurement-demo-v3', LU='procurement-demo-user';
+const LS='procurement-demo-v4', LU='procurement-demo-user';
 
 const svgDoc=(title,lines,stamp,line)=>{
   let s='<div class="doc'+(line?' line':'')+'">';
@@ -448,6 +450,7 @@ function seed(){
 }
 
 let cases; try{cases=JSON.parse(localStorage.getItem(LS))||seed();}catch(e){cases=seed();}
+cases.forEach(c=>{ if(c.type==='general'){ c.items=c.items||[]; syncItemsAmount(c);} });
 let me=localStorage.getItem(LU)||USERS[0];
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(cases));}catch(e){}};
 const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());};
@@ -464,7 +467,7 @@ function stageDone(c,k){
   const f=c.files;
   switch(k){
     case 'items':return (c.items||[]).some(it=>it.name&&it.name.trim())&&itemsTotal(c)>0;
-    case 'quote':return f.quote.length>0&&c.amount>0;
+    case 'quote':return f.quote.length>0&&hasAmount(c);
     case 'approval':return approved(c);
     case 'before':case 'during':case 'after':return f[k].length>0||(c.blocks||[]).some(b=>b[k]&&b[k].sub);
     case 'invoice':return f[k].length>0;
@@ -564,9 +567,9 @@ function listView(){
    +'<select id="stageF" aria-label="依階段篩選"><option value="all">全部階段</option>'+STAGES.concat().slice(0,0).concat([ITEM_STAGE]).concat(STAGES).map(s=>'<option value="'+s.k+'"'+(flt.stage===s.k?' selected':'')+'>目前在：'+s.n+'</option>').join('')+'<option value="done"'+(flt.stage==='done'?' selected':'')+'>已結案</option></select>'
    +'<input type="text" class="search" id="qF" placeholder="搜尋案號、名稱、廠商、位置" value="'+esc(flt.q)+'"></div>';
   const table='<div class="dtable"><table><thead><tr><th>案號</th><th>案件名稱</th><th>類別</th><th class="amt">金額</th><th>流程進度</th><th>目前階段</th><th>最後修改</th></tr></thead><tbody>'
-   +(rows.length?rows.map(c=>'<tr data-open="'+c.id+'"><td class="cid">'+c.id+'</td><td><div class="ttl">'+esc(c.title)+'</div><div class="meta">'+esc(c.vendor)+'　'+esc(c.location)+'</div></td><td>'+typeTag(c.type)+'</td><td class="amt">'+money(c.amount)+'</td><td>'+mini(c)+'</td><td>'+curPill(c)+'</td><td><div>'+esc(c.updatedBy)+'</div><div class="meta num">'+esc(c.updatedAt)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="empty">沒有符合的案件</td></tr>')
+   +(rows.length?rows.map(c=>'<tr data-open="'+c.id+'"><td class="cid">'+c.id+'</td><td><div class="ttl">'+esc(c.title)+'</div><div class="meta">'+esc(c.vendor)+'　'+esc(c.location)+'</div></td><td>'+typeTag(c.type)+'</td><td class="amt">'+amtText(c)+'</td><td>'+mini(c)+'</td><td>'+curPill(c)+'</td><td><div>'+esc(c.updatedBy)+'</div><div class="meta num">'+esc(c.updatedAt)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="empty">沒有符合的案件</td></tr>')
    +'</tbody></table></div>';
-  const cards='<div class="mlist">'+(rows.length?rows.map(c=>'<div class="mcard" data-open="'+c.id+'"><div class="r1"><span class="cid">'+c.id+'</span>'+typeTag(c.type)+'</div><div class="r2">'+esc(c.title)+'</div><div class="r3">'+mini(c)+'<span class="num">'+money(c.amount)+'</span></div><div class="r3" style="margin-top:6px">'+curPill(c)+'<span class="meta">'+esc(c.updatedBy)+' 改</span></div></div>').join(''):'<div class="empty">沒有符合的案件</div>')+'</div>';
+  const cards='<div class="mlist">'+(rows.length?rows.map(c=>'<div class="mcard" data-open="'+c.id+'"><div class="r1"><span class="cid">'+c.id+'</span>'+typeTag(c.type)+'</div><div class="r2">'+esc(c.title)+'</div><div class="r3">'+mini(c)+'<span class="num">'+amtText(c)+'</span></div><div class="r3" style="margin-top:6px">'+curPill(c)+'<span class="meta">'+esc(c.updatedBy)+' 改</span></div></div>').join(''):'<div class="empty">沒有符合的案件</div>')+'</div>';
   return shell('<div class="pagehead"><div><h1>案件列表</h1><div class="sub">共 '+rows.length+' 件（範例資料）</div></div><button class="btn pri" data-go="#/new">新增案件</button></div>'+stats+'<div class="panel">'+filters+table+cards+'</div>','list');
 }
 
@@ -586,9 +589,9 @@ function detailView(){
   const c=byId(route.id); if(!c) return shell('<div class="empty">找不到案件</div>','list');
   let sel=route.stage||currentStage(c); if(sel==='done')sel='pay'; const SL=stagesOf(c); if(!SL.some(s=>s.k===sel))sel=SL[0].k;
   const stepper='<div class="stepper" style="grid-template-columns:repeat('+SL.length+',1fr)">'+SL.map((s,i)=>{const st=stageState(c,s.k);return '<button class="step '+st+(s.k===sel?' sel':'')+'" data-stage="'+s.k+'"><span class="dot">'+(st==='done'?'✓':st==='locked'?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':i+1)+'</span><span class="lb">'+s.n+'</span><span class="st">'+stateText(c,s.k)+'</span></button>';}).join('')+'</div>';
-  const info='<div class="dhead"><div><button class="btn link back" data-go="#/list">‹ 回案件列表</button><h1>'+esc(c.title)+'</h1><div class="row"><span class="cid">'+c.id+'</span>'+typeTag(c.type)+curPill(c)+'<span class="num"><b>'+money(c.amount)+'</b></span></div><div class="meta" style="margin-top:6px">最後修改：'+esc(c.updatedBy)+'　<span class="num">'+esc(c.updatedAt)+'</span></div></div>'
+  const info='<div class="dhead"><div><button class="btn link back" data-go="#/list">‹ 回案件列表</button><h1>'+esc(c.title)+'</h1><div class="row"><span class="cid">'+c.id+'</span>'+typeTag(c.type)+curPill(c)+'<span class="num"><b>'+amtText(c)+'</b></span></div><div class="meta" style="margin-top:6px">最後修改：'+esc(c.updatedBy)+'　<span class="num">'+esc(c.updatedAt)+'</span></div></div>'
     +'<div style="display:flex;gap:8px"><button class="btn" data-go="#/edit/'+c.id+'">編輯案件</button><button class="btn" data-go="#/accept/'+c.id+'">驗收資料</button></div></div>';
-  const aside='<div class="sideinfo"><div class="panel"><h2>案件資料</h2><dl class="kv"><dt>類別</dt><dd>'+TYPES[c.type]+'</dd><dt>廠商</dt><dd>'+esc(c.vendor||'—')+'</dd><dt>位置</dt><dd>'+esc(c.location||'—')+'</dd><dt>金額</dt><dd class="num">'+money(c.amount)+'</dd><dt>同意方式</dt><dd>'+(needsDoc(c)?'發文核備（需報價或採購金額）':'LINE 同意')+'</dd>'+(c.note?'<dt>說明</dt><dd>'+esc(c.note)+'</dd>':'')+'</dl></div>'
+  const aside='<div class="sideinfo"><div class="panel"><h2>案件資料</h2><dl class="kv"><dt>類別</dt><dd>'+TYPES[c.type]+'</dd><dt>廠商</dt><dd>'+esc(c.vendor||'—')+'</dd><dt>位置</dt><dd>'+esc(c.location||'—')+'</dd><dt>金額</dt><dd class="num">'+amtText(c)+'</dd><dt>同意方式</dt><dd>'+(needsDoc(c)?'發文核備（需報價或採購金額）':'LINE 同意')+'</dd>'+(c.note?'<dt>說明</dt><dd>'+esc(c.note)+'</dd>':'')+'</dl></div>'
     +'<div class="panel"><h2>修改紀錄</h2><ul class="log">'+c.log.slice().reverse().slice(0,8).map(l=>'<li><div><span class="avatar">'+esc(l.by.slice(-4,-3)||l.by[0])+'</span>'+esc(l.by)+'　'+esc(l.a)+'</div><div class="t">'+esc(l.t)+'</div></li>').join('')+'</ul><div style="margin-top:8px"><button class="btn sm" data-collab="'+c.id+'">模擬同事修改一筆</button></div></div></div>';
   return shell(info+stepper+'<div class="detail'+(sel==='items'?' wide':'')+'"><div class="panel stage">'+stagePanel(c,sel,SL)+'</div>'+aside+'</div>','list');
 }
@@ -620,20 +623,20 @@ function stagePanel(c,k,SL){
     return head('一般採購常一次買好幾樣，先在這裡整理這次要買的品項。小計與總金額會自動計算，總金額會成為這個案件的採購金額，供報價單與核備使用。')
      +'<div class="itable"><table class="items"><thead><tr><th>序號</th><th>品項名稱</th><th>規格</th><th>單位</th><th>數量</th><th>單價</th><th class="amt">小計</th><th>備註</th><th></th></tr></thead><tbody>'
      +(rows||'<tr><td colspan="9" class="empty">還沒有品項，按「新增品項」開始</td></tr>')
-     +'</tbody><tfoot><tr><td colspan="6" class="tl">總金額</td><td class="amt" id="itemsTotal">'+fmt(tot)+'</td><td colspan="2"><span class="meta">範例資料</span></td></tr></tfoot></table></div>'
-     +'<div class="icards">'+(cards||'<div class="empty">還沒有品項，按「新增品項」開始</div>')+'<div class="itot"><span>總金額</span><b class="num" id="itemsTotalM">'+fmt(tot)+'</b></div><div class="meta" style="text-align:right">範例資料</div></div>'
+     +'</tbody><tfoot><tr><td colspan="6" class="tl">總金額</td><td class="amt" id="itemsTotal">'+(tot>0?fmt(tot):'待品項表')+'</td><td colspan="2"><span class="meta">範例資料</span></td></tr></tfoot></table></div>'
+     +'<div class="icards">'+(cards||'<div class="empty">還沒有品項，按「新增品項」開始</div>')+'<div class="itot"><span>總金額</span><b class="num" id="itemsTotalM">'+(tot>0?fmt(tot):'待品項表')+'</b></div><div class="meta" style="text-align:right">範例資料</div></div>'
      +'<div style="margin-top:12px"><button class="btn" data-iadd="1">＋ 新增品項</button></div>'
      +'<div class="actions"><button class="btn" data-go="#/items/'+c.id+'">預覽／列印品項表</button>'+(stageDone(c,'items')?'<button class="btn pri" data-stage="quote">下一步：報價單</button>':'')+'</div>';
   }
   if(k==='quote'){
     return head('上傳要給承辦看的報價單，並填寫報價或採購金額。'+(needsDoc(c)?'發文核備會用到這個金額。':'小額採購也先留下報價，方便之後驗收。'))
-     +'<dl class="kv"><dt>報價金額</dt><dd class="num">'+money(c.amount)+'</dd><dt>報價日期</dt><dd class="num">'+esc(c.quoteDate||'—')+'</dd><dt>廠商</dt><dd>'+esc(c.vendor||'—')+'</dd></dl>'
+     +'<dl class="kv"><dt>報價金額</dt><dd class="num">'+amtText(c)+'</dd><dt>報價日期</dt><dd class="num">'+esc(c.quoteDate||'—')+'</dd><dt>廠商</dt><dd>'+esc(c.vendor||'—')+'</dd></dl>'
      +'<div class="files">'+f.quote.map((x,i)=>fileCard(c,k,x,i,true)).join('')+uploadBox(k,'＋ 上傳報價單','image/*,.pdf')+'</div>'
-     +(c.type==='general'?'<div class="notice info">一般採購的金額由「採購品項表」總金額帶入，目前共 '+((c.items||[]).length)+' 項，總金額 '+money(itemsTotal(c))+'。<button class="btn sm" data-stage="items" style="margin-left:8px">查看品項表</button></div>':'')
+     +(c.type==='general'?'<div class="notice info">一般採購的金額由「採購品項表」總金額帶入，目前共 '+((c.items||[]).length)+' 項'+(hasAmount(c)?'，總金額 '+money(itemsTotal(c)):'，尚未填品項，金額為「待品項表」')+'。<button class="btn sm" data-stage="items" style="margin-left:8px">查看品項表</button></div>':'')
      +'<div class="actions"><button class="btn" data-go="#/edit/'+c.id+'">修改金額或資料</button>'+(f.quote.length?'<button class="btn pri" data-stage="approval">下一步：承辦同意</button>':'')+'</div>';
   }
   if(k==='approval'){
-    const hasQuote=f.quote.length>0&&c.amount>0;
+    const hasQuote=f.quote.length>0&&hasAmount(c);
     if(!needsDoc(c)){
       return head('小額採購只要 LINE 同意即可，附上 LINE 同意的截圖作為「LINE 同意」紀錄。')
        +'<div class="files">'+f.approval.map((x,i)=>fileCard(c,k,x,i,true)).join('')+uploadBox(k,'＋ 附上 LINE 同意截圖','image/*')+'</div>'
@@ -642,7 +645,7 @@ function stagePanel(c,k,SL){
     }
     const st=c.approvalStatus;
     return head('一般採購與施工要先發文核備，核備資料需要附上客戶的報價或採購金額。通過後上傳承辦同意函或核備公文。')
-     +'<dl class="kv"><dt>核備金額</dt><dd class="num">'+money(c.amount)+(hasQuote?'':'　<span class="pill wait">尚未有報價</span>')+'</dd><dt>報價單</dt><dd>'+(f.quote.length?esc(f.quote[0].name):'尚未上傳')+'</dd><dt>核備狀態</dt><dd>'+(st==='approved'?'<span class="pill ok">核備通過</span>':st==='submitted'?'<span class="pill wait">核備中</span>':'<span class="pill none">尚未送核備</span>')+'</dd>'+(c.approvalDocNo?'<dt>公文文號</dt><dd>'+esc(c.approvalDocNo)+'</dd>':'')+'</dl>'
+     +'<dl class="kv"><dt>核備金額</dt><dd class="num">'+amtText(c)+(hasQuote?'':'　<span class="pill wait">尚未有報價</span>')+'</dd><dt>報價單</dt><dd>'+(f.quote.length?esc(f.quote[0].name):'尚未上傳')+'</dd><dt>核備狀態</dt><dd>'+(st==='approved'?'<span class="pill ok">核備通過</span>':st==='submitted'?'<span class="pill wait">核備中</span>':'<span class="pill none">尚未送核備</span>')+'</dd>'+(c.approvalDocNo?'<dt>公文文號</dt><dd>'+esc(c.approvalDocNo)+'</dd>':'')+'</dl>'
      +(!hasQuote?'<div class="notice lock">送核備前要先上傳報價單並填寫金額。</div>':'')
      +'<div class="files">'+f.approval.map((x,i)=>fileCard(c,k,x,i,true)).join('')+uploadBox(k,'＋ 上傳承辦同意函／核備公文','image/*,.pdf',st==='pending')+'</div>'
      +'<div class="actions">'
@@ -677,7 +680,7 @@ function stagePanel(c,k,SL){
     const p=c.pay; const canPay=c.accepted;
     return head('驗收完成後送出請款，並追蹤付款狀態。')
      +(!canPay?'<div class="notice lock">要先完成驗收，才能送出請款。</div>':'')
-     +'<dl class="kv"><dt>請款金額</dt><dd class="num"><b>'+money(p.amount||c.amount)+'</b></dd><dt>請款狀態</dt><dd><span class="pill '+(p.status==='paid'?'ok':p.status==='none'?'none':'doing')+'">'+PAY[p.status]+'</span></dd>'
+     +'<dl class="kv"><dt>請款金額</dt><dd class="num"><b>'+(hasAmount(c)?money(c.type==='general'?itemsTotal(c):(p.amount||c.amount)):amtText(c))+'</b></dd><dt>請款狀態</dt><dd><span class="pill '+(p.status==='paid'?'ok':p.status==='none'?'none':'doing')+'">'+PAY[p.status]+'</span></dd>'
      +(p.submittedAt?'<dt>送出日期</dt><dd class="num">'+esc(p.submittedAt)+'</dd>':'')+(p.paidAt?'<dt>付款日期</dt><dd class="num">'+esc(p.paidAt)+'</dd>':'')+'</dl>'
      +'<div class="chips" style="margin-bottom:8px">'+['submitted','pending','paid'].map(s=>'<button class="chip'+(p.status===s?' on':'')+'" data-pay="'+s+'"'+(canPay?'':' disabled')+'>'+PAY[s]+'</button>').join('')+'</div>'
      +(c.type==='small'?'<div style="margin-top:16px">'+smallPayTable([c])+'</div>':'')
@@ -699,14 +702,17 @@ function checkItems(c){
 const fmt=n=>(Number(n)||0).toLocaleString('zh-TW');
 function subtotal(it){return (Number(it.qty)||0)*(Number(it.price)||0);}
 function itemsTotal(c){return (c.items||[]).reduce((a,it)=>a+subtotal(it),0);}
-function syncItemsAmount(c){ if(c.type==='general'){ c.amount=itemsTotal(c); if(c.pay&&c.pay.status==='none')c.pay.amount=c.amount; } }
+function syncItemsAmount(c){ if(c.type==='general'){ c.amount=itemsTotal(c); if(c.pay)c.pay.amount=c.amount; } }
+function hasAmount(c){ return c.type!=='general' || itemsTotal(c)>0; }
+function amtText(c){ return hasAmount(c)?money(c.type==='general'?itemsTotal(c):c.amount):'<span class="pending-amt">待品項表</span>'; }
+function amtPlain(c){ return hasAmount(c)?money(c.type==='general'?itemsTotal(c):c.amount):'待品項表'; }
 function itemsTableHtml(c){
   const its=c.items||[];
   return '<h2 class="pth" style="font-size:20px">採購品項表</h2><div style="text-align:center;font-size:13px;margin-bottom:8px">中和安邦社會住宅-'+esc(c.title)+'</div>'
    +'<table class="info" style="width:100%;margin-bottom:12px"><tr><th>案號</th><td class="num">'+c.id+'</td><th>類別</th><td>'+TYPES[c.type]+'</td></tr><tr><th>廠商</th><td>'+esc(c.vendor||'—')+'</td><th>位置</th><td>'+esc(c.location||'—')+'</td></tr></table>'
    +'<div class="tscroll"><table class="ptable itemsprint"><thead><tr><th>序號</th><th>品項名稱</th><th>規格</th><th>單位</th><th>數量</th><th>單價</th><th>小計</th><th>備註</th></tr></thead><tbody>'
    +(its.length?its.map((it,i)=>'<tr><td>'+(i+1)+'</td><td class="l">'+esc(it.name)+'</td><td class="l">'+esc(it.spec)+'</td><td>'+esc(it.unit)+'</td><td class="num">'+fmt(it.qty)+'</td><td class="amt" style="color:inherit">'+fmt(it.price)+'</td><td class="amt" style="color:inherit">'+fmt(subtotal(it))+'</td><td class="l">'+esc(it.note)+'</td></tr>').join(''):'<tr><td colspan="8">尚無品項</td></tr>')
-   +'<tr><td colspan="6" style="font-weight:600">總金額</td><td class="amt" style="font-weight:600">$'+fmt(itemsTotal(c))+'</td><td></td></tr></tbody></table></div>'
+   +'<tr><td colspan="6" style="font-weight:600">總金額</td><td class="amt" style="font-weight:600">'+(itemsTotal(c)>0?'$'+fmt(itemsTotal(c)):'待品項表')+'</td><td></td></tr></tbody></table></div>'
    +'<div class="sign" style="margin-top:28px"><div>製表</div><div>主管</div><div>承辦</div></div><div class="meta" style="text-align:right;margin-top:8px">範例資料</div>';
 }
 function itemsView(){
@@ -718,13 +724,13 @@ function itemsView(){
 // ---------- acceptance ----------
 function subDoc(kind,c){
   if(kind==='quote'){
-    return '<div class="subdoc"><span class="subtag">替代文件</span><div class="dh">'+esc(c.vendor||'範例廠商')+'　報價單</div><div style="font-size:9px">客戶：中和安邦社會住宅（範例）</div><table><tr><th>品名</th><th>數量</th><th>金額</th></tr><tr><td>'+esc(c.title)+'</td><td>1</td><td>'+(c.amount||0).toLocaleString('zh-TW')+'</td></tr><tr><td>&nbsp;</td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td></tr></table><div class="tot">合計 '+money(c.amount)+'（範例）</div></div>';
+    return '<div class="subdoc"><span class="subtag">替代文件</span><div class="dh">'+esc(c.vendor||'範例廠商')+'　報價單</div><div style="font-size:9px">客戶：中和安邦社會住宅（範例）</div><table><tr><th>品名</th><th>數量</th><th>金額</th></tr><tr><td>'+esc(c.title)+'</td><td>1</td><td>'+(hasAmount(c)?fmt(c.type==='general'?itemsTotal(c):c.amount):'待品項表')+'</td></tr><tr><td>&nbsp;</td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td></tr></table><div class="tot">合計 '+(hasAmount(c)?money(c.type==='general'?itemsTotal(c):c.amount):'待品項表')+'（範例）</div></div>';
   }
   if(kind==='line') return '<div class="subdoc"><span class="subtag">替代文件</span>'+svgDoc('可以請購嗎？（範例）',0,null,true).replace('<div class="doc line">','').replace(/<\/div>$/,'')+'</div>';
   return '<div class="subdoc"><span class="subtag">替代文件</span><div class="dh">承辦同意函</div><div style="height:4px;background:#e4e6e3"></div><div style="height:4px;background:#e4e6e3"></div><div style="height:4px;background:#e4e6e3;width:60%"></div></div>';
 }
 function docPreview(kind,c){
-  if(kind==='invoice') return '<div class="subdoc" style="aspect-ratio:4/3;width:70%"><div class="dh">電子發票證明聯（範例）</div><div style="font-size:10px">發票號碼：範例-00000000</div><div style="font-size:10px">品名：'+esc(c.title)+'</div><div style="font-size:10px">賣方：'+esc(c.vendor||'範例廠商')+'</div><div class="tot">總計 '+money(c.amount)+'</div></div>';
+  if(kind==='invoice') return '<div class="subdoc" style="aspect-ratio:4/3;width:70%"><div class="dh">電子發票證明聯（範例）</div><div style="font-size:10px">發票號碼：範例-00000000</div><div style="font-size:10px">品名：'+esc(c.title)+'</div><div style="font-size:10px">賣方：'+esc(c.vendor||'範例廠商')+'</div><div class="tot">總計 '+(hasAmount(c)?money(c.type==='general'?itemsTotal(c):c.amount):'待品項表')+'</div></div>';
   if(kind==='approval'&&!needsDoc(c)) return '<div style="width:50%">'+svgDoc('可以請購嗎？（範例）',0,null,true)+'</div>';
   return subDoc(kind==='approval'?'approval':'quote',c).replace('<span class="subtag">替代文件</span>','');
 }
@@ -765,7 +771,7 @@ function letterHtml(c){
    +'<p>受文者：新北市住宅及都市更新中心</p><p style="margin-top:20px">主旨：辦理「新北市中和安邦青年社會住宅管理維護委託專業服務案」'+esc(c.title)+TYPES[c.type]+'驗收核銷乙案。</p>'
    +'<p style="margin-top:16px">說明：</p><p>一、依照契約「實作實算」項下之項目辦理。</p>'
    +'<p>二、該項目已完成，附件含驗收照片（施工前、施工中、施工後）、報價單及廠商發票'+(needsDoc(c)?'、承辦同意函':'、LINE 同意圖')+'，請查照。</p>'
-   +'<p>三、該項目含稅總計 '+money(c.amount)+'，由本公司先行代墊，請查核後辦理核銷。</p><p style="margin-top:20px">正本：新北市住宅及都市更新中心</p></div>';
+   +'<p>三、該項目含稅總計 '+amtPlain(c)+'，由本公司先行代墊，請查核後辦理核銷。</p><p style="margin-top:20px">正本：新北市住宅及都市更新中心</p></div>';
 }
 function smallPayTable(list){
   let total=0;
@@ -807,7 +813,8 @@ function formView(edit){
    +'<div class="fld full"><label for="fTitle">案件名稱</label><input type="text" id="fTitle" value="'+esc(v.title)+'" required></div>'
    +'<div class="fld"><label for="fVendor">廠商（範例）</label><input type="text" id="fVendor" value="'+esc(v.vendor)+'"></div>'
    +'<div class="fld"><label for="fLoc">位置</label><input type="text" id="fLoc" value="'+esc(v.location)+'"></div>'
-   +'<div class="fld"><label for="fAmt">報價或採購金額（NT$）</label><input type="number" id="fAmt" min="0" value="'+esc(v.amount)+'"></div>'
+   +'<div class="fld" id="amtFld"><label for="fAmt">報價或採購金額（NT$）</label><input type="number" id="fAmt" min="0" value="'+esc(v.amount)+'"></div>'
+   +'<div class="fld" id="amtRo"><label>採購金額</label><input type="text" readonly tabindex="-1" value="'+(edit&&hasAmount(c)?money(itemsTotal(c)):'待品項表')+'"><div class="hint">一般採購的金額由「採購品項表」總金額帶出，不能在這裡填寫</div></div>'
    +'<div class="fld"><label for="fDate">報價日期</label><input type="date" id="fDate" value="'+esc(v.quoteDate)+'"></div>'
    +'<div class="fld full"><label for="fNote">說明</label><textarea id="fNote" rows="3">'+esc(v.note)+'</textarea></div>'
    +'<div class="fld full" style="flex-direction:row;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-go="'+(edit?'#/case/'+c.id:'#/list')+'">取消</button><button type="submit" class="btn pri">'+(edit?'儲存修改':'建立案件')+'</button></div></form>',edit?'list':'new');
@@ -819,7 +826,7 @@ function payView(){
   const sum=s=>rows.filter(c=>c.pay.status===s).reduce((a,c)=>a+(c.pay.amount||c.amount),0);
   return shell('<div class="pagehead"><div><h1>請款追蹤</h1><div class="sub">已驗收的案件（範例資料）</div></div></div>'
    +'<div class="stats"><div class="stat"><div class="k">待請款</div><div class="v" style="font-size:20px">'+money(sum('none'))+'</div></div><div class="stat"><div class="k">已送出請款</div><div class="v" style="font-size:20px">'+money(sum('submitted'))+'</div></div><div class="stat"><div class="k">待付款</div><div class="v" style="font-size:20px">'+money(sum('pending'))+'</div></div><div class="stat"><div class="k">已付款</div><div class="v" style="font-size:20px">'+money(sum('paid'))+'</div></div></div>'
-   +'<div class="panel">'+(rows.length?rows.map(c=>'<div class="mcard" data-go="#/case/'+c.id+'/pay" style="display:block"><div class="r1"><span class="ttl">'+esc(c.title)+'</span><span class="pill '+(c.pay.status==='paid'?'ok':c.pay.status==='none'?'none':'doing')+'">'+PAY[c.pay.status]+'</span></div><div class="r3"><span>'+c.id+'　'+TYPES[c.type]+'</span><span class="num">'+money(c.pay.amount||c.amount)+'</span></div></div>').join(''):'<div class="empty">還沒有已驗收的案件</div>')+'</div><div class="panel" style="padding:20px;margin-top:16px">'+smallPayTable(cases.filter(c=>c.type==='small'))+'</div>','pay');
+   +'<div class="panel">'+(rows.length?rows.map(c=>'<div class="mcard" data-go="#/case/'+c.id+'/pay" style="display:block"><div class="r1"><span class="ttl">'+esc(c.title)+'</span><span class="pill '+(c.pay.status==='paid'?'ok':c.pay.status==='none'?'none':'doing')+'">'+PAY[c.pay.status]+'</span></div><div class="r3"><span>'+c.id+'　'+TYPES[c.type]+'</span><span class="num">'+amtText(c)+'</span></div></div>').join(''):'<div class="empty">還沒有已驗收的案件</div>')+'</div><div class="panel" style="padding:20px;margin-top:16px">'+smallPayTable(cases.filter(c=>c.type==='small'))+'</div>','pay');
 }
 
 // ---------- settings ----------
@@ -852,7 +859,7 @@ function render(){
   }
   root.innerHTML=html;
   const hint=document.getElementById('typeHint');
-  if(hint){const upd=()=>{const t=document.querySelector('input[name=type]:checked').value;hint.textContent=t==='small'?'小額採購：承辦同意只要附 LINE 同意截圖。':'一般採購與施工：要先發文核備並通過，才能開始施工。';};document.querySelectorAll('input[name=type]').forEach(r=>r.onchange=upd);upd();}
+  if(hint){const upd=()=>{const t=document.querySelector('input[name=type]:checked').value;hint.textContent=t==='small'?'小額採購：承辦同意只要附 LINE 同意截圖。':'一般採購與施工：要先發文核備並通過，才能開始施工。';document.getElementById('amtFld').style.display=t==='general'?'none':'';document.getElementById('amtRo').style.display=t==='general'?'':'none';};document.querySelectorAll('input[name=type]').forEach(r=>r.onchange=upd);upd();}
 }
 addEventListener('hashchange',render);
 
@@ -891,8 +898,8 @@ document.addEventListener('input',e=>{
     c.items[i][f]=(f==='qty'||f==='price')?(t.value===''?'':Number(t.value)):t.value;
     syncItemsAmount(c); save();
     document.querySelectorAll('[data-sub="'+i+'"]').forEach(x=>x.textContent=fmt(subtotal(c.items[i])));
-    const a=document.getElementById('itemsTotal'), b=document.getElementById('itemsTotalM'); if(a)a.textContent=fmt(itemsTotal(c)); if(b)b.textContent=fmt(itemsTotal(c));
-    document.querySelectorAll('.dhead .row .num b').forEach(x=>x.textContent=money(c.amount));
+    const a=document.getElementById('itemsTotal'), b=document.getElementById('itemsTotalM'); const tt=itemsTotal(c); if(a)a.textContent=tt>0?fmt(tt):'待品項表'; if(b)b.textContent=tt>0?fmt(tt):'待品項表';
+    document.querySelectorAll('.dhead .row .num b').forEach(x=>x.innerHTML=amtText(c));
     refreshSteps(c);
     return; }
   if(t.dataset&&t.dataset.if) return;
@@ -922,14 +929,14 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
   if(e.target.id!=='caseForm')return; e.preventDefault();
   const type=document.querySelector('input[name=type]:checked').value;
-  const data={type,title:document.getElementById('fTitle').value.trim(),vendor:document.getElementById('fVendor').value.trim(),location:document.getElementById('fLoc').value.trim(),amount:Number(document.getElementById('fAmt').value)||0,quoteDate:document.getElementById('fDate').value,note:document.getElementById('fNote').value.trim()};
+  const data={type,title:document.getElementById('fTitle').value.trim(),vendor:document.getElementById('fVendor').value.trim(),location:document.getElementById('fLoc').value.trim(),amount:type==='general'?0:(Number(document.getElementById('fAmt').value)||0),quoteDate:document.getElementById('fDate').value,note:document.getElementById('fNote').value.trim()};
   if(!data.title){toast('請填案件名稱');return;}
   if(route.v==='edit'){const c=byId(route.id); const typeChanged=c.type!==type; Object.assign(c,data); syncItemsAmount(c); if(typeChanged&&c.approvalStatus==='approved'){} touch(c,'修改案件資料'); go('#/case/'+c.id);}
   else{
     const d=new Date(),p=n=>String(n).padStart(2,'0'); let n=cases.length+1; let id;
     do{ id='P-'+(d.getFullYear()-1911)+p(d.getMonth()+1)+String(n).padStart(2,'0'); n++; }while(byId(id));
     const c=Object.assign({id,files:{quote:[],approval:[],before:[],during:[],after:[],invoice:[]},approvalStatus:'pending',approvalDocNo:'',accepted:false,acceptedAt:'',pay:{status:'none',amount:0,submittedAt:'',paidAt:'',note:''},log:[]},data);
-    cases.unshift(c); touch(c,'建立案件'); go('#/case/'+id+'/'+(type==='general'?'items':'quote'));
+    if(type==='general'){c.items=[];} syncItemsAmount(c); cases.unshift(c); touch(c,'建立案件'); go('#/case/'+id+'/'+(type==='general'?'items':'quote'));
   }
   toast('已儲存');
 });
