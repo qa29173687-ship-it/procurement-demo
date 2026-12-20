@@ -331,6 +331,31 @@ body.m .icards{display:flex;flex-direction:column;gap:10px}
 .itot b{font-size:20px;font-weight:600}
 .pending-amt{color:var(--text3);font-weight:400;font-size:.9em}
 input[readonly]{background:var(--surface2);color:var(--text2)}
+/* 品項照片 */
+.iphs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:118px;max-width:170px}
+.iph{position:relative;width:44px;height:44px;border-radius:6px;overflow:hidden;border:1px solid var(--line2);padding:0;background:#fff;flex:none}
+.iph img{width:100%;height:100%;object-fit:cover;display:block}
+.iphx{position:absolute;top:0;right:0;width:18px;height:18px;border:0;border-radius:0 0 0 6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:18px;padding:0;text-align:center}
+.iphadd{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1.5px dashed var(--line2);border-radius:6px;font-size:11px;color:var(--text2);background:var(--surface2);cursor:pointer;position:relative;flex:none;text-align:center;line-height:1.2}
+.iphadd input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.items td.phc{width:150px}
+.icard .iphrow{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.icard .iphrow .lbl{font-size:12px;color:var(--text2);margin-bottom:6px}
+.icard .iphs{max-width:none;min-width:0}
+.icard .iph,.icard .iphadd{width:64px;height:64px}
+.icard .iphx{width:22px;height:22px;line-height:22px;font-size:14px}
+.icard .iphadd{font-size:12px}
+.pphs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.pphs img{width:72px;height:54px;object-fit:cover;border:1px solid #999;display:block}
+.itemsprint td.pph{width:100px;padding:4px}
+.iview{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));box-sizing:border-box}
+.iview img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:8px;background:#fff}
+.iview .ivcap{color:#fff;font-size:14px;text-align:center}
+.iview .ivbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.iview .ivbtns .btn{min-height:40px}
+.iview .ivbtns label.btn{position:relative;overflow:hidden}
+.iview .ivbtns label.btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media print{.iview{display:none!important}}
 </style>
 </head>
 <body>
@@ -358,7 +383,7 @@ function stageName(k){return (k==='items'?ITEM_STAGE:STAGES.find(s=>s.k===k)||{n
 const TYPES={general:'一般採購',small:'小額採購',construction:'施工'};
 const PAY={none:'未請款',submitted:'已送出請款',pending:'待付款',paid:'已付款'};
 const USERS=['周宏威（範例）','同事 A（範例）','同事 B（範例）','同事 C（範例）'];
-const LS='procurement-demo-v4', LU='procurement-demo-user';
+const LS='procurement-demo-v5', LU='procurement-demo-user';
 
 const svgDoc=(title,lines,stamp,line)=>{
   let s='<div class="doc'+(line?' line':'')+'">';
@@ -406,8 +431,8 @@ function seed(){
      log:[{t:'2026-12-08 16:00',by:'同事 C（範例）',a:'建立案件並上傳報價'},{t:'2026-12-09 09:30',by:'同事 C（範例）',a:'上傳 LINE 同意截圖'},{t:'2026-12-14 17:10',by:'同事 C（範例）',a:'上傳到貨照片'},{t:'2026-12-15 11:05',by:'同事 C（範例）',a:'上傳發票'}]}),
    mk({id:'P-1151203',type:'general',title:'地下停車場 LED 燈具更換',vendor:'範例水電材料行',location:'B1～B3 停車場',amount:42800,quoteDate:'2026-12-12',
      approvalStatus:'submitted',
-     items:[{name:'LED 平板燈',spec:'60×60cm 40W 白光',unit:'盞',qty:20,price:1200,note:'B1、B2 車道'},
-            {name:'LED 感應吸頂燈',spec:'18W 微波感應',unit:'盞',qty:16,price:850,note:'B3 停車格走道'},
+     items:[{name:'LED 平板燈',spec:'60×60cm 40W 白光',unit:'盞',qty:20,price:1200,note:'B1、B2 車道',photos:[{src:svgPhoto('LED 平板燈',0,0),name:'LED平板燈_01.jpg'},{src:svgPhoto('LED 平板燈',2,1),name:'LED平板燈_02.jpg'}]},
+            {name:'LED 感應吸頂燈',spec:'18W 微波感應',unit:'盞',qty:16,price:850,note:'B3 停車格走道',photos:[{src:svgPhoto('感應吸頂燈',1,1),name:'感應吸頂燈_01.jpg'}]},
             {name:'T8 LED 燈管',spec:'4 尺 20W',unit:'支',qty:12,price:250,note:'機車區'},
             {name:'更換工資及配線材料',spec:'含舊燈具拆除清運',unit:'式',qty:1,price:2200,note:''}],
      files:{quote:[F('doc','LED燈具報價單.pdf','周宏威（範例）','2026-12-12')],approval:[],before:[],during:[],after:[],invoice:[]},
@@ -611,6 +636,7 @@ function stagePanel(c,k,SL){
       +'<td><input type="number" min="0" step="any" inputmode="decimal" data-if="price" value="'+esc(it.price)+'" aria-label="單價"></td>'
       +'<td class="amt sub" data-sub="'+i+'">'+fmt(subtotal(it))+'</td>'
       +'<td><input type="text" data-if="note" value="'+esc(it.note)+'" aria-label="備註"></td>'
+      +'<td class="phc">'+itemPhotoBox(it,i)+'</td>'
       +'<td><button class="btn sm danger" data-idel="'+i+'">刪除</button></td></tr>').join('');
     const cards=its.map((it,i)=>'<div class="icard" data-irow="'+i+'"><div class="ih"><b>第 '+(i+1)+' 項</b><button class="btn sm danger" data-idel="'+i+'">刪除</button></div>'
       +'<div class="ig"><label class="full">品項名稱<input type="text" data-if="name" value="'+esc(it.name)+'"></label>'
@@ -619,11 +645,12 @@ function stagePanel(c,k,SL){
       +'<label>數量<input type="number" min="0" step="any" inputmode="decimal" data-if="qty" value="'+esc(it.qty)+'"></label>'
       +'<label>單價<input type="number" min="0" step="any" inputmode="decimal" data-if="price" value="'+esc(it.price)+'"></label>'
       +'<label>小計<span class="subv num" data-sub="'+i+'">'+fmt(subtotal(it))+'</span></label>'
-      +'<label class="full">備註<input type="text" data-if="note" value="'+esc(it.note)+'"></label></div></div>').join('');
-    return head('一般採購常一次買好幾樣，先在這裡整理這次要買的品項。小計與總金額會自動計算，總金額會成為這個案件的採購金額，供報價單與核備使用。')
-     +'<div class="itable"><table class="items"><thead><tr><th>序號</th><th>品項名稱</th><th>規格</th><th>單位</th><th>數量</th><th>單價</th><th class="amt">小計</th><th>備註</th><th></th></tr></thead><tbody>'
-     +(rows||'<tr><td colspan="9" class="empty">還沒有品項，按「新增品項」開始</td></tr>')
-     +'</tbody><tfoot><tr><td colspan="6" class="tl">總金額</td><td class="amt" id="itemsTotal">'+(tot>0?fmt(tot):'待品項表')+'</td><td colspan="2"><span class="meta">範例資料</span></td></tr></tfoot></table></div>'
+      +'<label class="full">備註<input type="text" data-if="note" value="'+esc(it.note)+'"></label></div>'
+      +'<div class="iphrow"><div class="lbl">照片'+(iphs(it).length?'（'+iphs(it).length+' 張）':'')+'</div>'+itemPhotoBox(it,i)+'</div></div>').join('');
+    return head('一般採購常一次買好幾樣，先在這裡整理這次要買的品項。每個品項都可以附上照片（可多張），照片會一起出現在品項表預覽。小計與總金額會自動計算，總金額會成為這個案件的採購金額，供報價單與核備使用。')
+     +'<div class="itable"><table class="items"><thead><tr><th>序號</th><th>品項名稱</th><th>規格</th><th>單位</th><th>數量</th><th>單價</th><th class="amt">小計</th><th>備註</th><th>照片</th><th></th></tr></thead><tbody>'
+     +(rows||'<tr><td colspan="10" class="empty">還沒有品項，按「新增品項」開始</td></tr>')
+     +'</tbody><tfoot><tr><td colspan="6" class="tl">總金額</td><td class="amt" id="itemsTotal">'+(tot>0?fmt(tot):'待品項表')+'</td><td colspan="3"><span class="meta">範例資料</span></td></tr></tfoot></table></div>'
      +'<div class="icards">'+(cards||'<div class="empty">還沒有品項，按「新增品項」開始</div>')+'<div class="itot"><span>總金額</span><b class="num" id="itemsTotalM">'+(tot>0?fmt(tot):'待品項表')+'</b></div><div class="meta" style="text-align:right">範例資料</div></div>'
      +'<div style="margin-top:12px"><button class="btn" data-iadd="1">＋ 新增品項</button></div>'
      +'<div class="actions"><button class="btn" data-go="#/items/'+c.id+'">預覽／列印品項表</button>'+(stageDone(c,'items')?'<button class="btn pri" data-stage="quote">下一步：報價單</button>':'')+'</div>';
@@ -701,6 +728,28 @@ function checkItems(c){
 // ---------- 採購品項表 ----------
 const fmt=n=>(Number(n)||0).toLocaleString('zh-TW');
 function subtotal(it){return (Number(it.qty)||0)*(Number(it.price)||0);}
+function iphs(it){return it.photos||[];}
+function itemPhotoBox(it,i){
+  const ps=iphs(it);
+  return '<div class="iphs">'+ps.map((p,j)=>'<div class="iph"><button type="button" class="iph" style="border:0;width:100%;height:100%;border-radius:0" data-iview="'+i+':'+j+'" aria-label="放大查看照片"><img src="'+p.src+'" alt="品項 '+(i+1)+' 照片 '+(j+1)+'"></button><button type="button" class="iphx" data-iphrm="'+i+':'+j+'" aria-label="移除照片">×</button></div>').join('')
+   +'<label class="iphadd" title="上傳或拍照"><input type="file" accept="image/*" multiple data-iphup="'+i+'" aria-label="為第 '+(i+1)+' 項加入照片"><span>'+(ps.length?'＋<br>再加':'＋<br>照片')+'</span></label></div>';
+}
+let ivState=null;
+function openIView(c,i,j){
+  const it=(c.items||[])[i]; if(!it||!iphs(it)[j])return;
+  ivState={id:c.id,i,j};
+  let v=document.getElementById('iview');
+  if(!v){ v=document.createElement('div'); v.id='iview'; v.className='iview'; v.setAttribute('role','dialog'); document.body.appendChild(v); }
+  const ps=iphs(it);
+  v.innerHTML='<img src="'+ps[j].src+'" alt="品項 '+(i+1)+' 照片"><div class="ivcap">第 '+(i+1)+' 項　'+esc(it.name||'（未命名品項）')+'　照片 '+(j+1)+'／'+ps.length+'（範例／僅存瀏覽器）</div>'
+   +'<div class="ivbtns">'+(ps.length>1?'<button class="btn" data-ivnav="-1">‹ 上一張</button><button class="btn" data-ivnav="1">下一張 ›</button>':'')
+   +'<label class="btn">更換這張<input type="file" accept="image/*" data-iphrep="'+i+':'+j+'"></label><button class="btn danger" data-iphrm="'+i+':'+j+'">移除這張</button><button class="btn pri" data-ivclose="1">關閉</button></div>';
+}
+function closeIView(){ const v=document.getElementById('iview'); if(v)v.remove(); ivState=null; }
+function shrinkImg(file,cb){
+  if(!file.type.startsWith('image/')){cb(null);return;}
+  const r=new FileReader(); r.onload=()=>{const img=new Image(); img.onload=()=>{const cv=document.createElement('canvas');const w=Math.min(480,img.width||480),h=Math.round(img.height*w/(img.width||1))||360;cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);cb(cv.toDataURL('image/jpeg',.7));}; img.onerror=()=>cb(svgPhoto('照片',0,0)); img.src=r.result;}; r.onerror=()=>cb(null); r.readAsDataURL(file);
+}
 function itemsTotal(c){return (c.items||[]).reduce((a,it)=>a+subtotal(it),0);}
 function syncItemsAmount(c){ if(c.type==='general'){ c.amount=itemsTotal(c); if(c.pay)c.pay.amount=c.amount; } }
 function hasAmount(c){ return c.type!=='general' || itemsTotal(c)>0; }
@@ -710,9 +759,9 @@ function itemsTableHtml(c){
   const its=c.items||[];
   return '<h2 class="pth" style="font-size:20px">採購品項表</h2><div style="text-align:center;font-size:13px;margin-bottom:8px">中和安邦社會住宅-'+esc(c.title)+'</div>'
    +'<table class="info" style="width:100%;margin-bottom:12px"><tr><th>案號</th><td class="num">'+c.id+'</td><th>類別</th><td>'+TYPES[c.type]+'</td></tr><tr><th>廠商</th><td>'+esc(c.vendor||'—')+'</td><th>位置</th><td>'+esc(c.location||'—')+'</td></tr></table>'
-   +'<div class="tscroll"><table class="ptable itemsprint"><thead><tr><th>序號</th><th>品項名稱</th><th>規格</th><th>單位</th><th>數量</th><th>單價</th><th>小計</th><th>備註</th></tr></thead><tbody>'
-   +(its.length?its.map((it,i)=>'<tr><td>'+(i+1)+'</td><td class="l">'+esc(it.name)+'</td><td class="l">'+esc(it.spec)+'</td><td>'+esc(it.unit)+'</td><td class="num">'+fmt(it.qty)+'</td><td class="amt" style="color:inherit">'+fmt(it.price)+'</td><td class="amt" style="color:inherit">'+fmt(subtotal(it))+'</td><td class="l">'+esc(it.note)+'</td></tr>').join(''):'<tr><td colspan="8">尚無品項</td></tr>')
-   +'<tr><td colspan="6" style="font-weight:600">總金額</td><td class="amt" style="font-weight:600">'+(itemsTotal(c)>0?'$'+fmt(itemsTotal(c)):'待品項表')+'</td><td></td></tr></tbody></table></div>'
+   +'<div class="tscroll"><table class="ptable itemsprint"><thead><tr><th>序號</th><th>品項名稱</th><th>規格</th><th>單位</th><th>數量</th><th>單價</th><th>小計</th><th>備註</th><th>照片</th></tr></thead><tbody>'
+   +(its.length?its.map((it,i)=>'<tr><td>'+(i+1)+'</td><td class="l">'+esc(it.name)+'</td><td class="l">'+esc(it.spec)+'</td><td>'+esc(it.unit)+'</td><td class="num">'+fmt(it.qty)+'</td><td class="amt" style="color:inherit">'+fmt(it.price)+'</td><td class="amt" style="color:inherit">'+fmt(subtotal(it))+'</td><td class="l">'+esc(it.note)+'</td><td class="pph">'+(iphs(it).length?'<div class="pphs">'+iphs(it).map(p=>'<img src="'+p.src+'" alt="品項 '+(i+1)+' 照片">').join('')+'</div>':'—')+'</td></tr>').join(''):'<tr><td colspan="9">尚無品項</td></tr>')
+   +'<tr><td colspan="6" style="font-weight:600">總金額</td><td class="amt" style="font-weight:600">'+(itemsTotal(c)>0?'$'+fmt(itemsTotal(c)):'待品項表')+'</td><td></td><td></td></tr></tbody></table></div>'
    +'<div class="sign" style="margin-top:28px"><div>製表</div><div>主管</div><div>承辦</div></div><div class="meta" style="text-align:right;margin-top:8px">範例資料</div>';
 }
 function itemsView(){
@@ -886,7 +935,20 @@ document.addEventListener('click',e=>{
   const sb=t.closest('[data-unsub]');
   if(sb&&c){const [bi,k]=sb.dataset.unsub.split(':'); c.blocks[+bi][k]=null; touch(c,'取消'+STAGE_N[k]+'替代文件'); render(); return;}
   const ia=t.closest('[data-iadd]');
-  if(ia&&c){ c.items=c.items||[]; c.items.push({name:'',spec:'',unit:'',qty:1,price:0,note:''}); syncItemsAmount(c); touch(c,'新增品項'); render(); const ins=document.querySelectorAll('[data-irow="'+(c.items.length-1)+'"] [data-if="name"]'); for(const x of ins){ if(x.offsetParent){x.focus();break;} } return;}
+  if(ia&&c){ c.items=c.items||[]; c.items.push({name:'',spec:'',unit:'',qty:1,price:0,note:'',photos:[]}); syncItemsAmount(c); touch(c,'新增品項'); render(); const ins=document.querySelectorAll('[data-irow="'+(c.items.length-1)+'"] [data-if="name"]'); for(const x of ins){ if(x.offsetParent){x.focus();break;} } return;}
+  if(document.getElementById('iview')){
+    const ic=ivState?byId(ivState.id):null;
+    if(t.closest('[data-ivclose]')||t.id==='iview'){ closeIView(); return; }
+    const nv=t.closest('[data-ivnav]');
+    if(nv&&ic){ const it=ic.items[ivState.i]; const n=iphs(it).length; openIView(ic,ivState.i,+nv.dataset.ivnav<0?(ivState.j-1+n)%n:(ivState.j+1)%n); return; }
+    const xr=t.closest('[data-iphrm]');
+    if(xr&&ic&&xr.closest('#iview')){ const [i,j]=xr.dataset.iphrm.split(':').map(Number); const it=ic.items[i]; const nm=it.name||('第 '+(i+1)+' 項'); it.photos.splice(j,1); touch(ic,'移除品項「'+nm+'」的照片'); closeIView(); render(); toast('已移除照片'); return; }
+    if(t.closest('#iview')) return;
+  }
+  const vw=t.closest('[data-iview]');
+  if(vw&&c){ const [i,j]=vw.dataset.iview.split(':').map(Number); openIView(c,i,j); return; }
+  const xr=t.closest('[data-iphrm]');
+  if(xr&&c){ const [i,j]=xr.dataset.iphrm.split(':').map(Number); const it=c.items[i]; const nm=it.name||('第 '+(i+1)+' 項'); it.photos.splice(j,1); touch(c,'移除品項「'+nm+'」的照片'); render(); toast('已移除照片'); return; }
   const idl=t.closest('[data-idel]');
   if(idl&&c){ const i=+idl.dataset.idel; const nm=(c.items[i]||{}).name||''; c.items.splice(i,1); syncItemsAmount(c); touch(c,'刪除品項'+(nm?'「'+nm+'」':'')); render(); toast('已刪除品項'); return;}
   if(t.id==='printBtn'){window.print();return;}
@@ -912,6 +974,24 @@ document.addEventListener('change',e=>{
   if(t.id==='stageF'){flt.stage=t.value;render();return;}
   if(t.id==='meSel'||t.id==='meSelM'){me=t.value;localStorage.setItem(LU,me);render();toast('目前身分：'+me);return;}
   if(t.dataset&&t.dataset.sub&&route.v==='accept'){ const c=byId(route.id); const [bi,k]=t.dataset.sub.split(':'); if(t.value){ if(!c.blocks)c.blocks=blocksOf(c); c.blocks[+bi][k]={sub:t.value}; touch(c,STAGE_N[k]+'以替代文件代替照片'); render(); toast('已放入替代文件'); } return; }
+  if(t.dataset&&(t.dataset.iphup!=null||t.dataset.iphrep!=null)){
+    const cc=byId(ivState?ivState.id:route.id); if(!cc)return;
+    const files=[...t.files].filter(f=>f.type.startsWith('image/'));
+    const isRep=t.dataset.iphrep!=null;
+    const [i,j]=isRep?t.dataset.iphrep.split(':').map(Number):[+t.dataset.iphup,0];
+    const it=cc.items[i]; if(!it)return;
+    if(!files.length){toast('請選擇圖片檔');return;}
+    it.photos=it.photos||[];
+    const use=isRep?files.slice(0,1):files;
+    let pending=use.length; const out=[];
+    use.forEach((file,n)=>{ shrinkImg(file,src=>{ out[n]={src:src||svgPhoto('照片',0,0),name:file.name}; if(--pending===0){
+      const nm=it.name||('第 '+(i+1)+' 項');
+      if(isRep){ it.photos[j]=out[0]; touch(cc,'更換品項「'+nm+'」的照片'); } else { it.photos.push(...out); touch(cc,'為品項「'+nm+'」加入 '+out.length+' 張照片'); }
+      if(isRep&&ivState) openIView(cc,i,j);
+      render(); toast(isRep?'已更換照片（僅存在瀏覽器）':'已加入照片（僅存在瀏覽器）');
+    }}); });
+    return;
+  }
   if(t.dataset&&t.dataset.up){
     const c=byId(route.id); const k=t.dataset.up; const files=[...t.files]; if(!c||!files.length)return;
     let pending=files.length;
