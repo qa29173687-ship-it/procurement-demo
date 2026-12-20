@@ -423,7 +423,8 @@ function stageDone(c,k){
   switch(k){
     case 'quote':return f.quote.length>0&&c.amount>0;
     case 'approval':return approved(c);
-    case 'before':case 'during':case 'after':case 'invoice':return f[k].length>0;
+    case 'before':case 'during':case 'after':return f[k].length>0||(c.blocks||[]).some(b=>b[k]&&b[k].sub);
+    case 'invoice':return f[k].length>0;
     case 'accept':return c.accepted;
     case 'pay':return c.pay.status==='paid';
   }
@@ -605,9 +606,7 @@ function checkItems(c){
   return [
    {n:'報價單',ok:f.quote.length>0,c:f.quote.length+' 份'},
    {n:needsDoc(c)?'承辦同意函／核備公文':'LINE 同意',ok:approved(c)&&(needsDoc(c)||f.approval.length>0),c:needsDoc(c)?(f.approval.length?f.approval.length+' 份':'已核備'):f.approval.length+' 張'},
-   {n:'施工前照片',ok:f.before.length>0,c:f.before.length+' 張'},
-   {n:'施工中照片',ok:f.during.length>0,c:f.during.length+' 張'},
-   {n:'施工後照片',ok:f.after.length>0,c:f.after.length+' 張'},
+   ...['before','during','after'].map(k=>{const sub=(c.blocks||[]).some(b=>b[k]&&b[k].sub);return {n:STAGE_N[k]+'照片',ok:f[k].length>0||sub,c:f[k].length?f[k].length+' 張':'替代文件'};}),
    {n:'發票',ok:f.invoice.length>0,c:f.invoice.length+' 份'}
   ];
 }
