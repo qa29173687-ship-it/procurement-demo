@@ -297,6 +297,38 @@ body.m .toast{bottom:calc(88px + var(--safe-b))}
 }
 .printonly{display:none}
 .mcard .r3 .num, td.amt{white-space:nowrap}
+/* 採購品項表 */
+.items{width:100%;border-collapse:collapse;font-size:14px}
+.items th,.items td{padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.items input{width:100%;min-width:0;min-height:32px;padding:4px 8px;border:1px solid var(--line2);border-radius:6px}
+.items td:nth-child(2){min-width:140px}.items td:nth-child(3){min-width:120px}.items td:nth-child(4){width:64px}
+.items td:nth-child(5),.items td:nth-child(6){width:84px}
+.items td:nth-child(5) input,.items td:nth-child(6) input{text-align:right;font-variant-numeric:tabular-nums}
+.items td.no{width:44px;color:var(--text2)}
+.items td.sub{min-width:80px;font-weight:500}
+.items tfoot td{background:var(--surface2);font-weight:600;border-top:1px solid var(--line2)}
+.items tfoot .tl{text-align:right}
+.items tfoot .amt{font-size:16px}
+.itable{overflow-x:auto}
+.detail.wide{grid-template-columns:1fr}
+.detail.wide .sideinfo{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+body.m .detail.wide .sideinfo{display:flex}
+.items th{white-space:nowrap}
+.items td:last-child .btn{white-space:nowrap}
+.itemsprint{min-width:560px}
+.icards{display:none}
+.itemsprint th,.itemsprint td{font-size:13px}
+body.m .itable{display:none}
+body.m .icards{display:flex;flex-direction:column;gap:10px}
+.icard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.icard .ih{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.icard .ig{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.icard label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--text2)}
+.icard label.full{grid-column:1/-1}
+.icard input{min-height:38px;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;font-size:15px;width:100%}
+.icard .subv{min-height:38px;display:flex;align-items:center;font-size:16px;color:var(--text);font-weight:500}
+.itot{display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--surface2);border-radius:10px;margin-top:4px}
+.itot b{font-size:20px;font-weight:600}
 </style>
 </head>
 <body>
@@ -318,10 +350,13 @@ const STAGES=[
  {k:'accept',n:'驗收資料'},
  {k:'pay',n:'請款'}
 ];
+const ITEM_STAGE={k:'items',n:'採購品項表'};
+function stagesOf(c){return c&&c.type==='general'?[ITEM_STAGE].concat(STAGES):STAGES;}
+function stageName(k){return (k==='items'?ITEM_STAGE:STAGES.find(s=>s.k===k)||{n:k}).n;}
 const TYPES={general:'一般採購',small:'小額採購',construction:'施工'};
 const PAY={none:'未請款',submitted:'已送出請款',pending:'待付款',paid:'已付款'};
 const USERS=['周宏威（範例）','同事 A（範例）','同事 B（範例）','同事 C（範例）'];
-const LS='procurement-demo-v2', LU='procurement-demo-user';
+const LS='procurement-demo-v3', LU='procurement-demo-user';
 
 const svgDoc=(title,lines,stamp,line)=>{
   let s='<div class="doc'+(line?' line':'')+'">';
@@ -369,11 +404,18 @@ function seed(){
      log:[{t:'2026-12-08 16:00',by:'同事 C（範例）',a:'建立案件並上傳報價'},{t:'2026-12-09 09:30',by:'同事 C（範例）',a:'上傳 LINE 同意截圖'},{t:'2026-12-14 17:10',by:'同事 C（範例）',a:'上傳到貨照片'},{t:'2026-12-15 11:05',by:'同事 C（範例）',a:'上傳發票'}]}),
    mk({id:'P-1151203',type:'general',title:'地下停車場 LED 燈具更換',vendor:'範例水電材料行',location:'B1～B3 停車場',amount:42800,quoteDate:'2026-12-12',
      approvalStatus:'submitted',
+     items:[{name:'LED 平板燈',spec:'60×60cm 40W 白光',unit:'盞',qty:20,price:1200,note:'B1、B2 車道'},
+            {name:'LED 感應吸頂燈',spec:'18W 微波感應',unit:'盞',qty:16,price:850,note:'B3 停車格走道'},
+            {name:'T8 LED 燈管',spec:'4 尺 20W',unit:'支',qty:12,price:250,note:'機車區'},
+            {name:'更換工資及配線材料',spec:'含舊燈具拆除清運',unit:'式',qty:1,price:2200,note:''}],
      files:{quote:[F('doc','LED燈具報價單.pdf','周宏威（範例）','2026-12-12')],approval:[],before:[],during:[],after:[],invoice:[]},
      updatedBy:'周宏威（範例）',updatedAt:'2026-12-14 10:15',
      log:[{t:'2026-12-12 13:20',by:'周宏威（範例）',a:'建立案件並上傳報價單'},{t:'2026-12-14 10:15',by:'周宏威（範例）',a:'整理核備資料送承辦'}]}),
    mk({id:'P-1151204',type:'general',title:'消防受信總機零件更換',vendor:'範例消防工程公司',location:'管理中心',amount:31500,quoteDate:'2026-11-05',
      approvalStatus:'approved',approvalDocNo:'範例字第 1151188 號',accepted:true,acceptedAt:'2026-12-08',
+     items:[{name:'受信總機主板',spec:'範例規格 A',unit:'片',qty:1,price:18000,note:''},
+            {name:'迴路卡',spec:'8 迴路',unit:'片',qty:3,price:3000,note:'1～3 迴路'},
+            {name:'更換工資',spec:'含測試',unit:'式',qty:1,price:4500,note:''}],
      files:{quote:[F('doc','消防零件報價單.pdf','同事 B（範例）','2026-11-05')],approval:[F('doc','核備公文.pdf','周宏威（範例）','2026-11-12')],
        before:[F('photo','施工前_01.jpg','同事 B（範例）','2026-11-16',{src:svgPhotoTall('施工前',2,1,['15:06','2026年12月14日'])})],
        during:[F('photo','施工中_01.jpg','同事 B（範例）','2026-11-20',{src:svgPhotoTall('施工中',2,0,['13:20','2026年12月14日'])})],
@@ -421,6 +463,7 @@ function approved(c){return c.approvalStatus==='approved';}
 function stageDone(c,k){
   const f=c.files;
   switch(k){
+    case 'items':return (c.items||[]).some(it=>it.name&&it.name.trim())&&itemsTotal(c)>0;
     case 'quote':return f.quote.length>0&&c.amount>0;
     case 'approval':return approved(c);
     case 'before':case 'during':case 'after':return f[k].length>0||(c.blocks||[]).some(b=>b[k]&&b[k].sub);
@@ -432,19 +475,31 @@ function stageDone(c,k){
 function locked(c,k){ // construction-related later steps blocked until approved for 一般/施工
   return needsDoc(c)&&!approved(c)&&['before','during','after','invoice','accept','pay'].includes(k);
 }
-function currentStage(c){for(const s of STAGES){if(!stageDone(c,s.k))return s.k;}return 'done';}
+function currentStage(c){for(const s of stagesOf(c)){if(!stageDone(c,s.k))return s.k;}return 'done';}
 function stageLabel(c,k){
   if(k==='done')return '已結案';
   if(k==='approval'){ if(c.approvalStatus==='submitted')return needsDoc(c)?'核備中':'待 LINE 同意'; return needsDoc(c)?'待送核備':'待 LINE 同意'; }
   if(k==='accept')return '待彙整驗收';
   if(k==='pay')return c.pay.status==='none'?'待請款':PAY[c.pay.status];
-  return STAGES.find(s=>s.k===k).n.replace('照片','')+'待補';
+  if(k==='items')return '品項表待整理';
+  return stageName(k).replace('照片','')+'待補';
 }
 function stageState(c,k){
   if(locked(c,k))return 'locked';
   if(stageDone(c,k))return 'done';
   if(currentStage(c)===k)return 'cur';
   return 'todo';
+}
+function refreshSteps(c){
+  const SL=stagesOf(c);
+  document.querySelectorAll('.stepper .step').forEach((el,i)=>{ const k=SL[i]&&SL[i].k; if(!k)return; const st=stageState(c,k);
+    el.className='step '+st+(el.classList.contains('sel')?' sel':'');
+    const sEl=el.querySelector('.st'); if(sEl)sEl.textContent=stateText(c,k);
+    const d=el.querySelector('.dot'); if(d&&st!=='locked')d.textContent=st==='done'?'✓':String(i+1);
+  });
+  const pill=document.querySelector('.stage .sh .pill'); if(pill&&route.stage==='items'||pill&&!route.stage){ if(pill){ const k='items'; pill.className='pill '+(stageDone(c,k)?'ok':'doing'); pill.textContent=stateText(c,k);} }
+  const nx=document.querySelector('.stage .actions [data-stage="quote"]'); const box=document.querySelector('.stage .actions');
+  if(box&&route.v==='case'&&(route.stage==='items')){ if(stageDone(c,'items')&&!nx){ box.insertAdjacentHTML('beforeend','<button class="btn pri" data-stage="quote">下一步：報價單</button>'); } if(!stageDone(c,'items')&&nx) nx.remove(); }
 }
 function stateText(c,k){const s=stageState(c,k); if(s==='locked')return '未核備，鎖定'; if(s==='done'){ if(k==='pay')return '已付款'; if(k==='approval')return needsDoc(c)?'核備通過':'LINE 已同意'; if(k==='accept')return '驗收完成'; return '已完成';} if(k==='pay'&&c.pay.status!=='none')return PAY[c.pay.status]; if(k==='approval'&&c.approvalStatus==='submitted')return '核備中'; return s==='cur'?'進行中':'未開始';}
 
@@ -490,7 +545,7 @@ function shell(content,active){
 }
 
 const typeTag=t=>'<span class="tag t'+(t==='general'?1:t==='small'?2:3)+'">'+TYPES[t]+'</span>';
-function mini(c){return '<div class="mini" title="流程進度">'+STAGES.map(s=>{const st=stageState(c,s.k);return '<i class="'+(st==='done'?'d':st==='cur'?'c':st==='locked'?'l':'')+'"></i>';}).join('')+'</div>';}
+function mini(c){return '<div class="mini" title="流程進度">'+stagesOf(c).map(s=>{const st=stageState(c,s.k);return '<i class="'+(st==='done'?'d':st==='cur'?'c':st==='locked'?'l':'')+'"></i>';}).join('')+'</div>';}
 function curPill(c){const k=currentStage(c); if(k==='done')return '<span class="pill ok">已結案</span>'; if(k==='approval'&&needsDoc(c)&&!approved(c))return '<span class="pill wait">'+stageLabel(c,k)+'</span>'; return '<span class="pill doing">'+stageLabel(c,k)+'</span>';}
 
 // ---------- list ----------
@@ -506,7 +561,7 @@ function listView(){
   const q=flt.q.trim().toLowerCase();
   const rows=all.filter(c=>(flt.type==='all'||c.type===flt.type)&&(flt.stage==='all'||currentStage(c)===flt.stage)&&(!q||[c.id,c.title,c.vendor,c.location].join(' ').toLowerCase().includes(q)));
   const filters='<div class="filters"><div class="chips">'+[['all','全部'],['general','一般採購'],['small','小額採購'],['construction','施工']].map(([k,l])=>'<button class="chip'+(flt.type===k?' on':'')+'" data-type="'+k+'">'+l+'</button>').join('')+'</div>'
-   +'<select id="stageF" aria-label="依階段篩選"><option value="all">全部階段</option>'+STAGES.map(s=>'<option value="'+s.k+'"'+(flt.stage===s.k?' selected':'')+'>目前在：'+s.n+'</option>').join('')+'<option value="done"'+(flt.stage==='done'?' selected':'')+'>已結案</option></select>'
+   +'<select id="stageF" aria-label="依階段篩選"><option value="all">全部階段</option>'+STAGES.concat().slice(0,0).concat([ITEM_STAGE]).concat(STAGES).map(s=>'<option value="'+s.k+'"'+(flt.stage===s.k?' selected':'')+'>目前在：'+s.n+'</option>').join('')+'<option value="done"'+(flt.stage==='done'?' selected':'')+'>已結案</option></select>'
    +'<input type="text" class="search" id="qF" placeholder="搜尋案號、名稱、廠商、位置" value="'+esc(flt.q)+'"></div>';
   const table='<div class="dtable"><table><thead><tr><th>案號</th><th>案件名稱</th><th>類別</th><th class="amt">金額</th><th>流程進度</th><th>目前階段</th><th>最後修改</th></tr></thead><tbody>'
    +(rows.length?rows.map(c=>'<tr data-open="'+c.id+'"><td class="cid">'+c.id+'</td><td><div class="ttl">'+esc(c.title)+'</div><div class="meta">'+esc(c.vendor)+'　'+esc(c.location)+'</div></td><td>'+typeTag(c.type)+'</td><td class="amt">'+money(c.amount)+'</td><td>'+mini(c)+'</td><td>'+curPill(c)+'</td><td><div>'+esc(c.updatedBy)+'</div><div class="meta num">'+esc(c.updatedAt)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="empty">沒有符合的案件</td></tr>')
@@ -529,23 +584,52 @@ function uploadBox(k,label,accept,off){
 
 function detailView(){
   const c=byId(route.id); if(!c) return shell('<div class="empty">找不到案件</div>','list');
-  let sel=route.stage||currentStage(c); if(sel==='done')sel='pay'; if(!STAGES.some(s=>s.k===sel))sel='quote';
-  const stepper='<div class="stepper">'+STAGES.map((s,i)=>{const st=stageState(c,s.k);return '<button class="step '+st+(s.k===sel?' sel':'')+'" data-stage="'+s.k+'"><span class="dot">'+(st==='done'?'✓':st==='locked'?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':i+1)+'</span><span class="lb">'+s.n+'</span><span class="st">'+stateText(c,s.k)+'</span></button>';}).join('')+'</div>';
+  let sel=route.stage||currentStage(c); if(sel==='done')sel='pay'; const SL=stagesOf(c); if(!SL.some(s=>s.k===sel))sel=SL[0].k;
+  const stepper='<div class="stepper" style="grid-template-columns:repeat('+SL.length+',1fr)">'+SL.map((s,i)=>{const st=stageState(c,s.k);return '<button class="step '+st+(s.k===sel?' sel':'')+'" data-stage="'+s.k+'"><span class="dot">'+(st==='done'?'✓':st==='locked'?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':i+1)+'</span><span class="lb">'+s.n+'</span><span class="st">'+stateText(c,s.k)+'</span></button>';}).join('')+'</div>';
   const info='<div class="dhead"><div><button class="btn link back" data-go="#/list">‹ 回案件列表</button><h1>'+esc(c.title)+'</h1><div class="row"><span class="cid">'+c.id+'</span>'+typeTag(c.type)+curPill(c)+'<span class="num"><b>'+money(c.amount)+'</b></span></div><div class="meta" style="margin-top:6px">最後修改：'+esc(c.updatedBy)+'　<span class="num">'+esc(c.updatedAt)+'</span></div></div>'
     +'<div style="display:flex;gap:8px"><button class="btn" data-go="#/edit/'+c.id+'">編輯案件</button><button class="btn" data-go="#/accept/'+c.id+'">驗收資料</button></div></div>';
   const aside='<div class="sideinfo"><div class="panel"><h2>案件資料</h2><dl class="kv"><dt>類別</dt><dd>'+TYPES[c.type]+'</dd><dt>廠商</dt><dd>'+esc(c.vendor||'—')+'</dd><dt>位置</dt><dd>'+esc(c.location||'—')+'</dd><dt>金額</dt><dd class="num">'+money(c.amount)+'</dd><dt>同意方式</dt><dd>'+(needsDoc(c)?'發文核備（需報價或採購金額）':'LINE 同意')+'</dd>'+(c.note?'<dt>說明</dt><dd>'+esc(c.note)+'</dd>':'')+'</dl></div>'
     +'<div class="panel"><h2>修改紀錄</h2><ul class="log">'+c.log.slice().reverse().slice(0,8).map(l=>'<li><div><span class="avatar">'+esc(l.by.slice(-4,-3)||l.by[0])+'</span>'+esc(l.by)+'　'+esc(l.a)+'</div><div class="t">'+esc(l.t)+'</div></li>').join('')+'</ul><div style="margin-top:8px"><button class="btn sm" data-collab="'+c.id+'">模擬同事修改一筆</button></div></div></div>';
-  return shell(info+stepper+'<div class="detail"><div class="panel stage">'+stagePanel(c,sel)+'</div>'+aside+'</div>','list');
+  return shell(info+stepper+'<div class="detail'+(sel==='items'?' wide':'')+'"><div class="panel stage">'+stagePanel(c,sel,SL)+'</div>'+aside+'</div>','list');
 }
 
-function stagePanel(c,k){
-  const s=STAGES.find(x=>x.k===k); const f=c.files; const isLocked=locked(c,k);
+function stagePanel(c,k,SL){
+  SL=SL||stagesOf(c);
+  const s=SL.find(x=>x.k===k)||ITEM_STAGE; const f=c.files; const isLocked=locked(c,k);
   const head=(desc)=>'<div class="sh"><h2>'+s.n+'</h2><span class="pill '+(isLocked?'lock':stageDone(c,k)?'ok':'doing')+'">'+stateText(c,k)+'</span></div><div class="desc">'+desc+'</div>';
   const lockNote=isLocked?'<div class="notice lock">'+TYPES[c.type]+'需要先發文核備並通過，才能開始施工。請先完成「承辦同意（核備）」。</div>':'';
+  if(k==='items'){
+    const its=c.items||[]; const tot=itemsTotal(c);
+    const rows=its.map((it,i)=>'<tr data-irow="'+i+'"><td class="no num">'+(i+1)+'</td>'
+      +'<td><input type="text" data-if="name" value="'+esc(it.name)+'" aria-label="品項名稱"></td>'
+      +'<td><input type="text" data-if="spec" value="'+esc(it.spec)+'" aria-label="規格"></td>'
+      +'<td><input type="text" data-if="unit" value="'+esc(it.unit)+'" aria-label="單位"></td>'
+      +'<td><input type="number" min="0" step="any" inputmode="decimal" data-if="qty" value="'+esc(it.qty)+'" aria-label="數量"></td>'
+      +'<td><input type="number" min="0" step="any" inputmode="decimal" data-if="price" value="'+esc(it.price)+'" aria-label="單價"></td>'
+      +'<td class="amt sub" data-sub="'+i+'">'+fmt(subtotal(it))+'</td>'
+      +'<td><input type="text" data-if="note" value="'+esc(it.note)+'" aria-label="備註"></td>'
+      +'<td><button class="btn sm danger" data-idel="'+i+'">刪除</button></td></tr>').join('');
+    const cards=its.map((it,i)=>'<div class="icard" data-irow="'+i+'"><div class="ih"><b>第 '+(i+1)+' 項</b><button class="btn sm danger" data-idel="'+i+'">刪除</button></div>'
+      +'<div class="ig"><label class="full">品項名稱<input type="text" data-if="name" value="'+esc(it.name)+'"></label>'
+      +'<label class="full">規格<input type="text" data-if="spec" value="'+esc(it.spec)+'"></label>'
+      +'<label>單位<input type="text" data-if="unit" value="'+esc(it.unit)+'"></label>'
+      +'<label>數量<input type="number" min="0" step="any" inputmode="decimal" data-if="qty" value="'+esc(it.qty)+'"></label>'
+      +'<label>單價<input type="number" min="0" step="any" inputmode="decimal" data-if="price" value="'+esc(it.price)+'"></label>'
+      +'<label>小計<span class="subv num" data-sub="'+i+'">'+fmt(subtotal(it))+'</span></label>'
+      +'<label class="full">備註<input type="text" data-if="note" value="'+esc(it.note)+'"></label></div></div>').join('');
+    return head('一般採購常一次買好幾樣，先在這裡整理這次要買的品項。小計與總金額會自動計算，總金額會成為這個案件的採購金額，供報價單與核備使用。')
+     +'<div class="itable"><table class="items"><thead><tr><th>序號</th><th>品項名稱</th><th>規格</th><th>單位</th><th>數量</th><th>單價</th><th class="amt">小計</th><th>備註</th><th></th></tr></thead><tbody>'
+     +(rows||'<tr><td colspan="9" class="empty">還沒有品項，按「新增品項」開始</td></tr>')
+     +'</tbody><tfoot><tr><td colspan="6" class="tl">總金額</td><td class="amt" id="itemsTotal">'+fmt(tot)+'</td><td colspan="2"><span class="meta">範例資料</span></td></tr></tfoot></table></div>'
+     +'<div class="icards">'+(cards||'<div class="empty">還沒有品項，按「新增品項」開始</div>')+'<div class="itot"><span>總金額</span><b class="num" id="itemsTotalM">'+fmt(tot)+'</b></div><div class="meta" style="text-align:right">範例資料</div></div>'
+     +'<div style="margin-top:12px"><button class="btn" data-iadd="1">＋ 新增品項</button></div>'
+     +'<div class="actions"><button class="btn" data-go="#/items/'+c.id+'">預覽／列印品項表</button>'+(stageDone(c,'items')?'<button class="btn pri" data-stage="quote">下一步：報價單</button>':'')+'</div>';
+  }
   if(k==='quote'){
     return head('上傳要給承辦看的報價單，並填寫報價或採購金額。'+(needsDoc(c)?'發文核備會用到這個金額。':'小額採購也先留下報價，方便之後驗收。'))
      +'<dl class="kv"><dt>報價金額</dt><dd class="num">'+money(c.amount)+'</dd><dt>報價日期</dt><dd class="num">'+esc(c.quoteDate||'—')+'</dd><dt>廠商</dt><dd>'+esc(c.vendor||'—')+'</dd></dl>'
      +'<div class="files">'+f.quote.map((x,i)=>fileCard(c,k,x,i,true)).join('')+uploadBox(k,'＋ 上傳報價單','image/*,.pdf')+'</div>'
+     +(c.type==='general'?'<div class="notice info">一般採購的金額由「採購品項表」總金額帶入，目前共 '+((c.items||[]).length)+' 項，總金額 '+money(itemsTotal(c))+'。<button class="btn sm" data-stage="items" style="margin-left:8px">查看品項表</button></div>':'')
      +'<div class="actions"><button class="btn" data-go="#/edit/'+c.id+'">修改金額或資料</button>'+(f.quote.length?'<button class="btn pri" data-stage="approval">下一步：承辦同意</button>':'')+'</div>';
   }
   if(k==='approval'){
@@ -603,12 +687,32 @@ function stagePanel(c,k){
 
 function checkItems(c){
   const f=c.files;
-  return [
+  return (c.type==='general'?[{n:'採購品項表',ok:stageDone(c,'items'),c:(c.items||[]).length+' 項，總金額 '+money(itemsTotal(c))}]:[]).concat([
    {n:'報價單',ok:f.quote.length>0,c:f.quote.length+' 份'},
    {n:needsDoc(c)?'承辦同意函／核備公文':'LINE 同意',ok:approved(c)&&(needsDoc(c)||f.approval.length>0),c:needsDoc(c)?(f.approval.length?f.approval.length+' 份':'已核備'):f.approval.length+' 張'},
    ...['before','during','after'].map(k=>{const sub=(c.blocks||[]).some(b=>b[k]&&b[k].sub);return {n:STAGE_N[k]+'照片',ok:f[k].length>0||sub,c:f[k].length?f[k].length+' 張':'替代文件'};}),
    {n:'發票',ok:f.invoice.length>0,c:f.invoice.length+' 份'}
-  ];
+  ]);
+}
+
+// ---------- 採購品項表 ----------
+const fmt=n=>(Number(n)||0).toLocaleString('zh-TW');
+function subtotal(it){return (Number(it.qty)||0)*(Number(it.price)||0);}
+function itemsTotal(c){return (c.items||[]).reduce((a,it)=>a+subtotal(it),0);}
+function syncItemsAmount(c){ if(c.type==='general'){ c.amount=itemsTotal(c); if(c.pay&&c.pay.status==='none')c.pay.amount=c.amount; } }
+function itemsTableHtml(c){
+  const its=c.items||[];
+  return '<h2 class="pth" style="font-size:20px">採購品項表</h2><div style="text-align:center;font-size:13px;margin-bottom:8px">中和安邦社會住宅-'+esc(c.title)+'</div>'
+   +'<table class="info" style="width:100%;margin-bottom:12px"><tr><th>案號</th><td class="num">'+c.id+'</td><th>類別</th><td>'+TYPES[c.type]+'</td></tr><tr><th>廠商</th><td>'+esc(c.vendor||'—')+'</td><th>位置</th><td>'+esc(c.location||'—')+'</td></tr></table>'
+   +'<div class="tscroll"><table class="ptable itemsprint"><thead><tr><th>序號</th><th>品項名稱</th><th>規格</th><th>單位</th><th>數量</th><th>單價</th><th>小計</th><th>備註</th></tr></thead><tbody>'
+   +(its.length?its.map((it,i)=>'<tr><td>'+(i+1)+'</td><td class="l">'+esc(it.name)+'</td><td class="l">'+esc(it.spec)+'</td><td>'+esc(it.unit)+'</td><td class="num">'+fmt(it.qty)+'</td><td class="amt" style="color:inherit">'+fmt(it.price)+'</td><td class="amt" style="color:inherit">'+fmt(subtotal(it))+'</td><td class="l">'+esc(it.note)+'</td></tr>').join(''):'<tr><td colspan="8">尚無品項</td></tr>')
+   +'<tr><td colspan="6" style="font-weight:600">總金額</td><td class="amt" style="font-weight:600">$'+fmt(itemsTotal(c))+'</td><td></td></tr></tbody></table></div>'
+   +'<div class="sign" style="margin-top:28px"><div>製表</div><div>主管</div><div>承辦</div></div><div class="meta" style="text-align:right;margin-top:8px">範例資料</div>';
+}
+function itemsView(){
+  const c=byId(route.id); if(!c) return shell('<div class="empty">找不到案件</div>','list');
+  return shell('<div class="pagehead noprint"><div><button class="btn link back" data-go="#/case/'+c.id+'/items">‹ 回採購品項表</button><h1>採購品項表預覽</h1><div class="sub">'+esc(c.title)+'（範例資料）</div></div><button class="btn pri" id="printBtn">列印／存成 PDF</button></div>'
+   +'<div class="sheet"><span class="wm2">範例資料</span>'+itemsTableHtml(c)+'</div>','list');
 }
 
 // ---------- acceptance ----------
@@ -685,6 +789,7 @@ function acceptView(){
   }
   const atts=[['invoice','廠商發票'],['quote','報價單'],['approval',needsDoc(c)?'承辦同意函／核備公文':'LINE 同意圖']];
   atts.forEach(([k,l])=>{ if(c.files[k].length||k!=='approval') pages.push('<div class="sheet"><span class="wm2">範例資料</span><div style="text-align:center;font-size:13px;border:1px solid #000;padding:3px">中和安邦社會住宅-'+esc(c.title)+'　附件：'+l+'</div><div class="attach">'+docPreview(k,c)+'</div><span class="pn">第 '+(pages.length+1)+' 頁</span></div>'); });
+  if(c.type==='general') pages.push('<div class="sheet"><span class="wm2">範例資料</span>'+itemsTableHtml(c)+'<span class="pn">第 '+(pages.length+1)+' 頁</span></div>');
   if(c.type==='small') pages.push('<div class="sheet"><span class="wm2">範例資料</span>'+smallPayTable([c])+'<span class="pn">第 '+(pages.length+1)+' 頁</span></div>');
   const items=checkItems(c);
   const summary='<div class="panel noprint" style="padding:12px 16px;max-width:794px;margin:0 auto 16px;display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center"><b>資料檢核</b>'+items.map(x=>'<span class="pill '+(x.ok?'ok':'wait')+'">'+x.n+(x.ok?' ✓':' 缺少')+'</span>').join('')+'<span class="meta">版面依驗收 SAMPLE：每個區塊上方是案件標題，下面三欄為施工前、施工中、施工後；沒有照片的欄位可用其他文件替代</span></div>';
@@ -738,6 +843,7 @@ function render(){
   switch(route.v){
     case 'case': html=detailView();break;
     case 'accept': html=acceptView();break;
+    case 'items': html=itemsView();break;
     case 'new': html=formView(false);active='new';break;
     case 'edit': html=formView(true);break;
     case 'pay': html=payView();active='pay';break;
@@ -772,15 +878,30 @@ document.addEventListener('click',e=>{
   if(cb){const cc=byId(cb.dataset.collab); const others=USERS.filter(u=>u!==cc.updatedBy&&u!==me); const u=others[Math.floor(Math.random()*others.length)]||USERS[1]; const prev=me; me=u; const acts=['補上備註','更新廠商聯絡紀錄','檢查附件']; cc.note=(cc.note||''); touch(cc,'同事修改（示範）：'+acts[Math.floor(Math.random()*acts.length)]); me=prev; render(); toast(u+' 修改了這個案件'); return;}
   const sb=t.closest('[data-unsub]');
   if(sb&&c){const [bi,k]=sb.dataset.unsub.split(':'); c.blocks[+bi][k]=null; touch(c,'取消'+STAGE_N[k]+'替代文件'); render(); return;}
+  const ia=t.closest('[data-iadd]');
+  if(ia&&c){ c.items=c.items||[]; c.items.push({name:'',spec:'',unit:'',qty:1,price:0,note:''}); syncItemsAmount(c); touch(c,'新增品項'); render(); const ins=document.querySelectorAll('[data-irow="'+(c.items.length-1)+'"] [data-if="name"]'); for(const x of ins){ if(x.offsetParent){x.focus();break;} } return;}
+  const idl=t.closest('[data-idel]');
+  if(idl&&c){ const i=+idl.dataset.idel; const nm=(c.items[i]||{}).name||''; c.items.splice(i,1); syncItemsAmount(c); touch(c,'刪除品項'+(nm?'「'+nm+'」':'')); render(); toast('已刪除品項'); return;}
   if(t.id==='printBtn'){window.print();return;}
   if(t.id==='resetBtn'){cases=seed();save();toast('已重設為範例資料');go('#/list');render();return;}
 });
 document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.if&&route.v==='case'){ const c=byId(route.id); const row=t.closest('[data-irow]'); const i=+row.dataset.irow; const f=t.dataset.if;
+    c.items[i][f]=(f==='qty'||f==='price')?(t.value===''?'':Number(t.value)):t.value;
+    syncItemsAmount(c); save();
+    document.querySelectorAll('[data-sub="'+i+'"]').forEach(x=>x.textContent=fmt(subtotal(c.items[i])));
+    const a=document.getElementById('itemsTotal'), b=document.getElementById('itemsTotalM'); if(a)a.textContent=fmt(itemsTotal(c)); if(b)b.textContent=fmt(itemsTotal(c));
+    document.querySelectorAll('.dhead .row .num b').forEach(x=>x.textContent=money(c.amount));
+    refreshSteps(c);
+    return; }
+  if(t.dataset&&t.dataset.if) return;
   if(e.target.dataset&&e.target.dataset.cap&&route.v==='accept'){ const c=byId(route.id); const [bi,k]=e.target.dataset.cap.split(':'); if(c.blocks&&c.blocks[+bi][k]){ c.blocks[+bi][k].cap=e.target.value; save(); } return; }
   if(e.target.id==='qF'){flt.q=e.target.value;const pos=e.target.selectionStart;render();const q=document.getElementById('qF');if(q){q.focus();q.setSelectionRange(pos,pos);}}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset&&t.dataset.if&&route.v==='case'){ const c=byId(route.id); touch(c,'修改採購品項表'); return;}
   if(t.id==='stageF'){flt.stage=t.value;render();return;}
   if(t.id==='meSel'||t.id==='meSelM'){me=t.value;localStorage.setItem(LU,me);render();toast('目前身分：'+me);return;}
   if(t.dataset&&t.dataset.sub&&route.v==='accept'){ const c=byId(route.id); const [bi,k]=t.dataset.sub.split(':'); if(t.value){ if(!c.blocks)c.blocks=blocksOf(c); c.blocks[+bi][k]={sub:t.value}; touch(c,STAGE_N[k]+'以替代文件代替照片'); render(); toast('已放入替代文件'); } return; }
@@ -790,7 +911,7 @@ document.addEventListener('change',e=>{
     files.forEach(file=>{
       const isImg=file.type.startsWith('image/');
       const add=(src)=>{ c.files[k].push(F(k==='before'||k==='during'||k==='after'||(isImg&&k!=='approval'&&k!=='quote'&&k!=='invoice')?'photo':(k==='approval'&&!needsDoc(c)?'line':'doc'),file.name,me,today(),src?{src}:{}));
-        if(--pending===0){ if(k==='approval'&&!needsDoc(c))c.approvalStatus='approved'; touch(c,'上傳'+(k==='approval'&&!needsDoc(c)?'LINE 同意截圖':STAGES.find(s=>s.k===k).n)+' '+files.length+' 個檔案'); render(); toast('已加入附件（僅存在瀏覽器）'); } };
+        if(--pending===0){ if(k==='approval'&&!needsDoc(c))c.approvalStatus='approved'; touch(c,'上傳'+(k==='approval'&&!needsDoc(c)?'LINE 同意截圖':stageName(k))+' '+files.length+' 個檔案'); render(); toast('已加入附件（僅存在瀏覽器）'); } };
       if(isImg&&(k==='before'||k==='during'||k==='after')){ const r=new FileReader(); r.onload=()=>{ // shrink to keep localStorage small
           const img=new Image(); img.onload=()=>{const cv=document.createElement('canvas');const w=480,h=Math.round(img.height*w/img.width)||360;cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);add(cv.toDataURL('image/jpeg',.7));}; img.onerror=()=>add(svgPhoto('照片',0,0)); img.src=r.result; }; r.readAsDataURL(file); }
       else if(isImg&&k==='approval'&&!needsDoc(c)) add(null);
@@ -803,12 +924,12 @@ document.addEventListener('submit',e=>{
   const type=document.querySelector('input[name=type]:checked').value;
   const data={type,title:document.getElementById('fTitle').value.trim(),vendor:document.getElementById('fVendor').value.trim(),location:document.getElementById('fLoc').value.trim(),amount:Number(document.getElementById('fAmt').value)||0,quoteDate:document.getElementById('fDate').value,note:document.getElementById('fNote').value.trim()};
   if(!data.title){toast('請填案件名稱');return;}
-  if(route.v==='edit'){const c=byId(route.id); const typeChanged=c.type!==type; Object.assign(c,data); if(typeChanged&&c.approvalStatus==='approved'){} touch(c,'修改案件資料'); go('#/case/'+c.id);}
+  if(route.v==='edit'){const c=byId(route.id); const typeChanged=c.type!==type; Object.assign(c,data); syncItemsAmount(c); if(typeChanged&&c.approvalStatus==='approved'){} touch(c,'修改案件資料'); go('#/case/'+c.id);}
   else{
     const d=new Date(),p=n=>String(n).padStart(2,'0'); let n=cases.length+1; let id;
     do{ id='P-'+(d.getFullYear()-1911)+p(d.getMonth()+1)+String(n).padStart(2,'0'); n++; }while(byId(id));
     const c=Object.assign({id,files:{quote:[],approval:[],before:[],during:[],after:[],invoice:[]},approvalStatus:'pending',approvalDocNo:'',accepted:false,acceptedAt:'',pay:{status:'none',amount:0,submittedAt:'',paidAt:'',note:''},log:[]},data);
-    cases.unshift(c); touch(c,'建立案件'); go('#/case/'+id+'/quote');
+    cases.unshift(c); touch(c,'建立案件'); go('#/case/'+id+'/'+(type==='general'?'items':'quote'));
   }
   toast('已儲存');
 });
