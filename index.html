@@ -814,6 +814,7 @@ function formView(edit){
    +'<div class="fld"><label for="fVendor">廠商（範例）</label><input type="text" id="fVendor" value="'+esc(v.vendor)+'"></div>'
    +'<div class="fld"><label for="fLoc">位置</label><input type="text" id="fLoc" value="'+esc(v.location)+'"></div>'
    +'<div class="fld" id="amtFld"><label for="fAmt">報價或採購金額（NT$）</label><input type="number" id="fAmt" min="0" value="'+esc(v.amount)+'"></div>'
+   +'<div class="fld" id="amtRo"><label>採購金額</label><input type="text" readonly tabindex="-1" value="'+(edit&&hasAmount(c)?money(itemsTotal(c)):'待品項表')+'"><div class="hint">一般採購的金額由「採購品項表」總金額帶出，不能在這裡填寫</div></div>'
    +'<div class="fld"><label for="fDate">報價日期</label><input type="date" id="fDate" value="'+esc(v.quoteDate)+'"></div>'
    +'<div class="fld full"><label for="fNote">說明</label><textarea id="fNote" rows="3">'+esc(v.note)+'</textarea></div>'
    +'<div class="fld full" style="flex-direction:row;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-go="'+(edit?'#/case/'+c.id:'#/list')+'">取消</button><button type="submit" class="btn pri">'+(edit?'儲存修改':'建立案件')+'</button></div></form>',edit?'list':'new');
@@ -858,7 +859,7 @@ function render(){
   }
   root.innerHTML=html;
   const hint=document.getElementById('typeHint');
-  if(hint){const upd=()=>{const t=document.querySelector('input[name=type]:checked').value;hint.textContent=t==='small'?'小額採購：承辦同意只要附 LINE 同意截圖。':'一般採購與施工：要先發文核備並通過，才能開始施工。';document.getElementById('amtFld').style.display=t==='general'?'none':'';};document.querySelectorAll('input[name=type]').forEach(r=>r.onchange=upd);upd();}
+  if(hint){const upd=()=>{const t=document.querySelector('input[name=type]:checked').value;hint.textContent=t==='small'?'小額採購：承辦同意只要附 LINE 同意截圖。':'一般採購與施工：要先發文核備並通過，才能開始施工。';document.getElementById('amtFld').style.display=t==='general'?'none':'';document.getElementById('amtRo').style.display=t==='general'?'':'none';};document.querySelectorAll('input[name=type]').forEach(r=>r.onchange=upd);upd();}
 }
 addEventListener('hashchange',render);
 
